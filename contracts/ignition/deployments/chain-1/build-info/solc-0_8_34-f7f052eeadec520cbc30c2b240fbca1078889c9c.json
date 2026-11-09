@@ -1,0 +1,49 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_34-f7f052eeadec520cbc30c2b240fbca1078889c9c",
+  "solcVersion": "0.8.34",
+  "solcLongVersion": "0.8.34+commit.80d5c536",
+  "compilerType": "solc",
+  "toolVersions": {
+    "hardhat": "3.21.2"
+  },
+  "userSourceNameMap": {
+    "contracts/ManuscriptRegistry.sol": "project/contracts/ManuscriptRegistry.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "osaka",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode.linkReferences",
+            "evm.bytecode.object",
+            "evm.bytecode.opcodes",
+            "evm.bytecode.sourceMap",
+            "evm.deployedBytecode.immutableReferences",
+            "evm.deployedBytecode.linkReferences",
+            "evm.deployedBytecode.object",
+            "evm.deployedBytecode.opcodes",
+            "evm.deployedBytecode.sourceMap",
+            "evm.methodIdentifiers"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/ManuscriptRegistry.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\n/// @title ManuscriptRegistry\n/// @notice Digital notary for Proof of Priority. Stores only the IPFS CID,\n///         the SHA-256 hash of the encrypted package, and the timestamp.\ncontract ManuscriptRegistry {\n    struct ManuscriptRecord {\n        address owner;      // wallet of the uploader\n        bytes32 docHash;    // SHA-256 of the whole JSON package\n        uint256 timestamp;  // block timestamp at submission\n    }\n\n    address public immutable admin; // Attribute Authority\n\n    mapping(string => ManuscriptRecord) private records;\n    mapping(string => mapping(address => bool)) private assigned;\n\n    event ManuscriptSubmitted(string cid, address indexed owner, bytes32 docHash, uint256 timestamp);\n    event ReviewerAssigned(string cid, address indexed reviewer);\n\n    error NotAdmin();\n    error EmptyCid();\n    error AlreadySubmitted();\n    error NotFound();\n\n    constructor() {\n        admin = msg.sender;\n    }\n\n    modifier onlyAdmin() {\n        if (msg.sender != admin) revert NotAdmin();\n        _;\n    }\n\n    /// @notice Record a manuscript's CID and hash. A CID can be recorded only once.\n    function submitManuscript(string calldata cid, bytes32 docHash) external {\n        if (bytes(cid).length == 0) revert EmptyCid();\n        if (records[cid].timestamp != 0) revert AlreadySubmitted();\n\n        records[cid] = ManuscriptRecord(msg.sender, docHash, block.timestamp);\n        emit ManuscriptSubmitted(cid, msg.sender, docHash, block.timestamp);\n    }\n\n    /// @notice Read-only integrity check: true if the hash matches the recorded one.\n    function verifyManuscript(string calldata cid, bytes32 docHash)\n        external\n        view\n        returns (bool isValid)\n    {\n        ManuscriptRecord storage r = records[cid];\n        return r.timestamp != 0 && r.docHash == docHash;\n    }\n\n    /// @notice Admin assigns a reviewer wallet to a manuscript.\n    function assignReviewer(string calldata cid, address reviewer) external onlyAdmin {\n        if (records[cid].timestamp == 0) revert NotFound();\n        assigned[cid][reviewer] = true;\n        emit ReviewerAssigned(cid, reviewer);\n    }\n\n    function getManuscript(string calldata cid)\n        external\n        view\n        returns (address owner, bytes32 docHash, uint256 timestamp)\n    {\n        ManuscriptRecord storage r = records[cid];\n        return (r.owner, r.docHash, r.timestamp);\n    }\n\n    function isReviewerAssigned(string calldata cid, address reviewer)\n        external\n        view\n        returns (bool)\n    {\n        return assigned[cid][reviewer];\n    }\n}"
+      }
+    }
+  }
+}
