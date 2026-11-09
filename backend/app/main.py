@@ -1,7 +1,5 @@
-"""FastAPI backend: accounts, login, and the Attribute Authority (admin) endpoints."""
+"""FastAPI backend: accounts, login, the Attribute Authority (admin), and manuscripts."""
 
-import json
-import re
 from pathlib import Path
 from typing import List, Literal, Optional
 
@@ -9,17 +7,13 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 
-from . import auth, authority, config
+from . import auth, authority, config, manuscripts
 from .crypto import cpabe
 from .db import Database, UsernameTaken
+from .deps import ATTRIBUTE, USERNAME, WALLET, current_user, get_db, public_user, require_role
 
 SESSION_TTL = 8 * 3600
 DEFAULT_DATA_DIR = Path(__file__).resolve().parents[1] / "data"
-
-_USERNAME = re.compile(r"^[A-Za-z0-9_.-]{3,32}$")
-_WALLET = re.compile(r"^0x[0-9a-fA-F]{40}$")
-# attributes look like Key=Value; no spaces or parentheses (they would break policies)
-_ATTRIBUTE = re.compile(r"^[A-Za-z0-9_.-]+=[A-Za-z0-9_.-]+$")
 
 
 # ----------------------------------------------------------------- request models
@@ -32,14 +26,14 @@ class RegisterRequest(BaseModel):
     @field_validator("username")
     @classmethod
     def _check_username(cls, v):
-        if not _USERNAME.match(v):
+        if not USERNAME.match(v):
             raise ValueError("username must be 3-32 characters: letters, digits, _ . -")
         return v
 
     @field_validator("wallet_address")
     @classmethod
     def _check_wallet(cls, v):
-        if v is not None and not _WALLET.match(v):
+        if v is not None and not WALLET.match(v):
             raise ValueError("wallet_address must look like 0x followed by 40 hex characters")
         return v
 
@@ -56,52 +50,21 @@ class IssueKeyRequest(BaseModel):
     @classmethod
     def _check_attributes(cls, values):
         for a in values:
-            if not _ATTRIBUTE.match(a) or a.upper() in ("AND", "OR"):
+            if not ATTRIBUTE.match(a) or a.upper() in ("AND", "OR"):
                 raise ValueError(f"bad attribute '{a}': use Key=Value with letters, digits, _ . -")
         return list(dict.fromkeys(values))
 
 
-# ------------------------------------------------------------------------- helpers
-def public_user(row) -> dict:
-    """What clients may see about a user. The secret key is NEVER included."""
-    return {
-        "id": row["id"],
-        "username": row["username"],
-        "role": row["role"],
-        "wallet_address": row["wallet_address"],
-        "attributes": json.loads(row["attributes"]) if row["attributes"] else [],
-        "has_key": row["secret_key"] is not None,
-    }
-
-
-def get_db(request: Request) -> Database:
-    return request.app.state.db
-
-
-def current_user(request: Request, authorization: Optional[str] = Header(default=None)):
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(401, "missing token")
-    row = request.app.state.db.get_session_user(auth.token_hash(authorization[7:]))
-    if row is None:
-        raise HTTPException(401, "invalid or expired token")
-    return row
-
-
-def require_role(*roles: str):
-    def dependency(user=Depends(current_user)):
-        if user["role"] not in roles:
-            raise HTTPException(403, "your role cannot do this")
-        return user
-    return dependency
-
-
 # ---------------------------------------------------------------------- the app
-def create_app(data_dir: Optional[Path] = None, db_settings: Optional[dict] = None) -> FastAPI:
+def create_app(data_dir: Optional[Path] = None, db_settings: Optional[dict] = None,
+               ipfs=None) -> FastAPI:
+    """`ipfs` can be any object with upload(bytes, name)->cid and download(cid)->bytes (tests use a fake)."""
     data_dir = Path(data_dir) if data_dir else DEFAULT_DATA_DIR
     app = FastAPI(title="Thesis DApp backend")
     app.state.db = Database(db_settings or config.db_settings())
     app.state.pk, app.state.msk = authority.load_or_create(data_dir)
     app.state.data_dir = data_dir
+    app.state.ipfs = ipfs          # None = create the Pinata client on first use
 
     app.add_middleware(
         CORSMiddleware,
@@ -109,6 +72,7 @@ def create_app(data_dir: Optional[Path] = None, db_settings: Optional[dict] = No
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.include_router(manuscripts.router)
 
     @app.get("/api/health")
     def health():

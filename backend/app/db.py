@@ -29,6 +29,19 @@ SCHEMA = [
         FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     """,
+    """
+    CREATE TABLE IF NOT EXISTS manuscripts (
+        id         INT AUTO_INCREMENT PRIMARY KEY,
+        cid        VARCHAR(100) NOT NULL UNIQUE,
+        title      VARCHAR(200) NOT NULL,
+        policy     VARCHAR(1000) NOT NULL,
+        doc_hash   CHAR(66) NOT NULL,
+        owner_id   INT NOT NULL,
+        tx_hash    CHAR(66) NULL,
+        created_at BIGINT NOT NULL,
+        FOREIGN KEY (owner_id) REFERENCES users (id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """,
 ]
 
 _DUPLICATE_ENTRY = 1062
@@ -40,6 +53,10 @@ class DatabaseUnavailable(RuntimeError):
 
 class UsernameTaken(Exception):
     """A user with this username already exists."""
+
+
+class ManuscriptExists(Exception):
+    """A manuscript with this CID is already recorded."""
 
 
 class Database:
@@ -135,10 +152,41 @@ class Database:
     def delete_session(self, token_hash: str) -> None:
         self._run("DELETE FROM sessions WHERE token_hash = %s", (token_hash,))
 
+    # ------------------------------------------------------------ manuscripts
+    def create_manuscript(self, cid: str, title: str, policy: str, doc_hash: str, owner_id: int) -> int:
+        try:
+            return self._run(
+                "INSERT INTO manuscripts (cid, title, policy, doc_hash, owner_id, created_at) "
+                "VALUES (%s, %s, %s, %s, %s, %s)",
+                (cid, title, policy, doc_hash, owner_id, int(time.time())),
+            )
+        except pymysql.err.IntegrityError as exc:
+            if exc.args and exc.args[0] == _DUPLICATE_ENTRY:
+                raise ManuscriptExists(cid) from exc
+            raise
+
+    def get_manuscript_by_cid(self, cid: str) -> Optional[dict]:
+        return self._one(
+            "SELECT manuscripts.*, users.username AS owner FROM manuscripts "
+            "JOIN users ON users.id = manuscripts.owner_id WHERE manuscripts.cid = %s",
+            (cid,),
+        )
+
+    def list_manuscripts(self, owner_id: Optional[int] = None) -> List[dict]:
+        base = ("SELECT manuscripts.*, users.username AS owner FROM manuscripts "
+                "JOIN users ON users.id = manuscripts.owner_id")
+        if owner_id is None:
+            return self._all(base + " ORDER BY manuscripts.id DESC")
+        return self._all(base + " WHERE manuscripts.owner_id = %s ORDER BY manuscripts.id DESC", (owner_id,))
+
+    def set_manuscript_tx(self, cid: str, tx_hash: str) -> None:
+        self._run("UPDATE manuscripts SET tx_hash = %s WHERE cid = %s", (tx_hash, cid))
+
     # ------------------------------------------------------------- test helper
     def wipe_all_data(self) -> None:
         """Delete every row. Only the tests call this, and only on the *_test database."""
         with self._conn() as conn, conn.cursor() as cur:
             cur.execute("DELETE FROM sessions")
+            cur.execute("DELETE FROM manuscripts")
             cur.execute("DELETE FROM users")
             cur.execute("ALTER TABLE users AUTO_INCREMENT = 1")
