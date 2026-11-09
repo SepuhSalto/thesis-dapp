@@ -24,6 +24,7 @@ py-ecc==8.0.0
 pydantic==2.14.3
 pydantic_core==2.50.4
 Pygments==2.21.0
+PyMySQL==1.2.3
 pytest==9.2.0
 python-dotenv==1.2.4
 python-multipart==0.0.33
