@@ -1,0 +1,218 @@
+{
+  "environment": {
+    "date": "2026-11-10T13:39:17",
+    "python": "3.14.9",
+    "platform": "Linux-7.3.3-1-cachyos-x86_64-with-glibc2.44",
+    "cpu": "AMD Ryzen 7 6800H with Radeon Graphics",
+    "cpu_count": 16,
+    "note": "pure-Python implementation; timings depend on the hardware"
+  },
+  "settings": {
+    "iterations": 3,
+    "warmup": 1
+  },
+  "aes": [
+    {
+      "size_mb": 1,
+      "encrypt": {
+        "n": 3,
+        "mean_ms": 3010.5306513333335,
+        "std_ms": 10.354800272739348,
+        "min_ms": 2998.594353,
+        "max_ms": 3017.103346,
+        "samples_ms": [
+          3015.894255,
+          3017.103346,
+          2998.594353
+        ]
+      },
+      "decrypt": {
+        "n": 3,
+        "mean_ms": 3040.244127666667,
+        "std_ms": 36.593536799529645,
+        "min_ms": 2998.921103,
+        "max_ms": 3068.547149,
+        "samples_ms": [
+          3068.547149,
+          3053.264131,
+          2998.921103
+        ]
+      },
+      "total": {
+        "n": 3,
+        "mean_ms": 6050.774779,
+        "std_ms": 46.65764106889755,
+        "min_ms": 5997.515456,
+        "max_ms": 6084.441404,
+        "samples_ms": [
+          6084.441404,
+          6070.367477,
+          5997.515456
+        ]
+      }
+    }
+  ],
+  "cpabe": [
+    {
+      "attributes": 2,
+      "policy": "Attr0=Value0 AND Attr1=Value1",
+      "encrypt": {
+        "n": 3,
+        "mean_ms": 190.89553866666668,
+        "std_ms": 1.6247312306527353,
+        "min_ms": 189.438852,
+        "max_ms": 192.647747,
+        "samples_ms": [
+          190.600017,
+          192.647747,
+          189.438852
+        ]
+      },
+      "decrypt": {
+        "n": 3,
+        "mean_ms": 1490.796619,
+        "std_ms": 3.4449595129655157,
+        "min_ms": 1487.443187,
+        "max_ms": 1494.326337,
+        "samples_ms": [
+          1494.326337,
+          1487.443187,
+          1490.620333
+        ]
+      },
+      "total": {
+        "n": 3,
+        "mean_ms": 1681.6921576666666,
+        "std_ms": 2.800941170688872,
+        "min_ms": 1680.059185,
+        "max_ms": 1684.926354,
+        "samples_ms": [
+          1684.926354,
+          1680.090934,
+          1680.059185
+        ]
+      }
+    },
+    {
+      "attributes": 5,
+      "policy": "Attr0=Value0 AND Attr1=Value1 AND Attr2=Value2 AND Attr3=Value3 AND Attr4=Value4",
+      "encrypt": {
+        "n": 3,
+        "mean_ms": 457.144414,
+        "std_ms": 6.741283935096566,
+        "min_ms": 449.815743,
+        "max_ms": 463.080939,
+        "samples_ms": [
+          458.53656,
+          463.080939,
+          449.815743
+        ]
+      },
+      "decrypt": {
+        "n": 3,
+        "mean_ms": 3269.95366,
+        "std_ms": 51.62874774828818,
+        "min_ms": 3215.372694,
+        "max_ms": 3318.009889,
+        "samples_ms": [
+          3318.009889,
+          3276.478397,
+          3215.372694
+        ]
+      },
+      "total": {
+        "n": 3,
+        "mean_ms": 3727.098074,
+        "std_ms": 56.715200758901474,
+        "min_ms": 3665.1884370000002,
+        "max_ms": 3776.546449,
+        "samples_ms": [
+          3776.546449,
+          3739.559336,
+          3665.1884370000002
+        ]
+      }
+    },
+    {
+      "attributes": 10,
+      "policy": "Attr0=Value0 AND Attr1=Value1 AND Attr2=Value2 AND Attr3=Value3 AND Attr4=Value4 AND Attr5=Value5 AND Attr6=Value6 AND Attr7=Value7 AND Attr8=Value8 AND Attr9=Value9",
+      "encrypt": {
+        "n": 3,
+        "mean_ms": 890.3542053333333,
+        "std_ms": 0.790503826773989,
+        "min_ms": 889.779986,
+        "max_ms": 891.255807,
+        "samples_ms": [
+          889.779986,
+          890.026823,
+          891.255807
+        ]
+      },
+      "decrypt": {
+        "n": 3,
+        "mean_ms": 6175.896399333334,
+        "std_ms": 11.766197587203333,
+        "min_ms": 6167.111316,
+        "max_ms": 6189.264471,
+        "samples_ms": [
+          6171.313411,
+          6167.111316,
+          6189.264471
+        ]
+      },
+      "total": {
+        "n": 3,
+        "mean_ms": 7066.250604666667,
+        "std_ms": 12.51513880233318,
+        "min_ms": 7057.138139000001,
+        "max_ms": 7080.520278,
+        "samples_ms": [
+          7061.093397000001,
+          7057.138139000001,
+          7080.520278
+        ]
+      }
+    }
+  ],
+  "overhead": {
+    "by_file_size": [
+      {
+        "size_mb": 1,
+        "plaintext_bytes": 1048576,
+        "package_bytes": 1399479,
+        "overhead_bytes": 350903,
+        "overhead_percent": 33.464717864990234,
+        "policy": "Role=Reviewer AND JournalID=JIKI"
+      }
+    ],
+    "by_attribute_count": [
+      {
+        "attributes": 2,
+        "abe_ciphertext_bytes": 912,
+        "plaintext_bytes": 1048576,
+        "package_bytes": 1399476,
+        "overhead_bytes": 350900,
+        "overhead_percent": 33.46443176269531,
+        "policy": "Attr0=Value0 AND Attr1=Value1"
+      },
+      {
+        "attributes": 5,
+        "abe_ciphertext_bytes": 1344,
+        "plaintext_bytes": 1048576,
+        "package_bytes": 1400103,
+        "overhead_bytes": 351527,
+        "overhead_percent": 33.524227142333984,
+        "policy": "Attr0=Value0 AND Attr1=Value1 AND Attr2=Value2 AND Attr3=Value3 AND Attr4=Value4"
+      },
+      {
+        "attributes": 10,
+        "abe_ciphertext_bytes": 2064,
+        "plaintext_bytes": 1048576,
+        "package_bytes": 1401148,
+        "overhead_bytes": 352572,
+        "overhead_percent": 33.62388610839844,
+        "policy": "Attr0=Value0 AND Attr1=Value1 AND Attr2=Value2 AND Attr3=Value3 AND Attr4=Value4 AND Attr5=Value5 AND Attr6=Value6 AND Attr7=Value7 AND Attr8=Value8 AND Attr9=Value9"
+      }
+    ]
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "contract": "0x604b307776a0980b5400D70d1893de2Ca183A871",
+  "runs": 10,
+  "submitManuscript": [
+    {
+      "gasUsed": 351105,
+      "gasPriceGwei": 1,
+      "feeGwei": 351105,
+      "txHash": "0xa8ab43d2ac2e93246c5a3a1d44cc2212164df74a6ad95499c8bc7041520f2f39"
+    },
+    {
+      "gasUsed": 351105,
+      "gasPriceGwei": 1,
+      "feeGwei": 351105,
+      "txHash": "0xd383ba32656b6346861efe7cb88117c88fa1173b0f80ec40da6bfb27e61127ec"
+    },
+    {
+      "gasUsed": 351105,
+      "gasPriceGwei": 1,
+      "feeGwei": 351105,
+      "txHash": "0x4829d8bad653e2ad4bcf198148c83822535c305fc1ae044f8110c765bbd31c2a"
+    },
+    {
+      "gasUsed": 351105,
+      "gasPriceGwei": 1,
+      "feeGwei": 351105,
+      "txHash": "0x3683a08f3783cb72b77c7efafd4f42ff7731f59c506c6852a40aecc0a243b678"
+    },
+    {
+      "gasUsed": 351105,
+      "gasPriceGwei": 1,
+      "feeGwei": 351105,
+      "txHash": "0x57c22a8fdca510b8425a76cd942b0201faaa9096015916aa73183a0d61a168e0"
+    },
+    {
+      "gasUsed": 351105,
+      "gasPriceGwei": 1,
+      "feeGwei": 351105,
+      "txHash": "0x8e1067bc3a6cb2216a118a53ca5304047f126a42e41daab9d24290254ec1e1d6"
+    },
+    {
+      "gasUsed": 351105,
+      "gasPriceGwei": 1,
+      "feeGwei": 351105,
+      "txHash": "0xe9f9166bbbb0ea84c97b80f6352dec75479e00cfadd525400341ae5978073283"
+    },
+    {
+      "gasUsed": 351105,
+      "gasPriceGwei": 0.999999999,
+      "feeGwei": 351104.999648895,
+      "txHash": "0xbe28e1b477c2d16599fb1aecd03214e30837377200d2c18ad6ce9bcb115fd8b5"
+    },
+    {
+      "gasUsed": 351105,
+      "gasPriceGwei": 1.000000001,
+      "feeGwei": 351105.000351105,
+      "txHash": "0x406c2f4abbe45037d57c455bac1cd90e6abbe886fa0ada1bd11b49156d1b250c"
+    },
+    {
+      "gasUsed": 351105,
+      "gasPriceGwei": 6.9e-8,
+      "feeGwei": 0.024226245,
+      "txHash": "0x0af671b47b0d2dbaba3b296a950022880945101dba2249e714a7c6f73ddb1f9f"
+    }
+  ],
+  "assignReviewer": [
+    {
+      "gasUsed": 132360,
+      "gasPriceGwei": 1,
+      "feeGwei": 132360,
+      "txHash": "0xf9ce043e6a54fca3eb6da585ed003963c463500fa340daff7892065f66bc4328"
+    },
+    {
+      "gasUsed": 132360,
+      "gasPriceGwei": 7.4e-8,
+      "feeGwei": 0.00979464,
+      "txHash": "0x5a939f8c8130c00ce2a18bca08ece22e38f9ca344ba9b088a2cabd33ea78966f"
+    },
+    {
+      "gasUsed": 132360,
+      "gasPriceGwei": 1,
+      "feeGwei": 132360,
+      "txHash": "0x785c56178724acd682de6de303121f3b3b7938820bd87195f7db4ce8f943d176"
+    },
+    {
+      "gasUsed": 132360,
+      "gasPriceGwei": 0.003,
+      "feeGwei": 397.08,
+      "txHash": "0x20d2339dbead18d10f098ff9fbefbb7fdc52c109872dc18934f4919868518b53"
+    },
+    {
+      "gasUsed": 132360,
+      "gasPriceGwei": 6.9e-8,
+      "feeGwei": 0.00913284,
+      "txHash": "0x0c506e9bb8daacba9882a6f960aafe54e593bdd7bbfc394097b95946b81ca1b0"
+    },
+    {
+      "gasUsed": 132360,
+      "gasPriceGwei": 0.999999999,
+      "feeGwei": 132359.99986764,
+      "txHash": "0xbd785169b4edcb288ff5fe7c86f208c3e63640ae417bc849f90dfacf05953c21"
+    },
+    {
+      "gasUsed": 132360,
+      "gasPriceGwei": 1,
+      "feeGwei": 132360,
+      "txHash": "0xc23d383dd6420a4d12dbb51a5de3b11856e6dcc99965854786633dd5b73d496e"
+    },
+    {
+      "gasUsed": 132360,
+      "gasPriceGwei": 6.8e-8,
+      "feeGwei": 0.00900048,
+      "txHash": "0xfda43cfb9fc0ae6d5513d8b0f5e1826e2429583b17ecccd972b4dfd5e5db4c19"
+    },
+    {
+      "gasUsed": 132348,
+      "gasPriceGwei": 0.999999999,
+      "feeGwei": 132347.999867652,
+      "txHash": "0xaebcb496647386bb382444c46cfe5191f97045088d02bb3c0a6c99f5a92d0fc4"
+    },
+    {
+      "gasUsed": 132360,
+      "gasPriceGwei": 1,
+      "feeGwei": 132360,
+      "txHash": "0xa1e2e4ac2c5a40f62e42bca848c86bc413e3af085d4571a4a1cf6fbc84348c0d"
+    }
+  ],
+  "verifyManuscriptEstimateGas": [
+    25837,
+    25837,
+    25837,
+    25837,
+    25837,
+    25837,
+    25837,
+    25837,
+    25837,
+    25837
+  ]
+}

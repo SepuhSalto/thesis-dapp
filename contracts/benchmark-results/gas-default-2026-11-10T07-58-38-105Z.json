@@ -1,0 +1,142 @@
+{
+  "network": "default",
+  "chainId": 31337,
+  "contract": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  "runs": 10,
+  "submitManuscript": [
+    {
+      "gasUsed": 93990,
+      "gasPriceGwei": 0.971709982,
+      "feeGwei": 91331.02120818,
+      "txHash": "0x9a715c884b546f9344adab971d1d14c9bc399e7eadc0d9651163c605d9039cc0"
+    },
+    {
+      "gasUsed": 93978,
+      "gasPriceGwei": 0.744479221,
+      "feeGwei": 69964.668231138,
+      "txHash": "0x15c5eb97096619cfab1c2bbdbc76f07ca0f35d8c2cf350cec868fbd11671b5ce"
+    },
+    {
+      "gasUsed": 93990,
+      "gasPriceGwei": 0.570385462,
+      "feeGwei": 53610.52957338,
+      "txHash": "0xb4aff21be1b71d73afca84b4bc746f15a385dd3505278bbe908a67c67feab693"
+    },
+    {
+      "gasUsed": 93990,
+      "gasPriceGwei": 0.437002945,
+      "feeGwei": 41073.90680055,
+      "txHash": "0xa2abce3a0e95715700dd03403df5945cd70cfd4545818d28a474ef0e84d500b9"
+    },
+    {
+      "gasUsed": 93990,
+      "gasPriceGwei": 0.334811433,
+      "feeGwei": 31468.92658767,
+      "txHash": "0xa64b28d8d47e60c3f0a6df241a6e0560447af34f1e6f40d6c43cc6f9253c7d5c"
+    },
+    {
+      "gasUsed": 93990,
+      "gasPriceGwei": 0.256517026,
+      "feeGwei": 24110.03527374,
+      "txHash": "0xfda67640f34c45c913db2639a6a83b812361a95c1b5fa811976e81e98a754be2"
+    },
+    {
+      "gasUsed": 93990,
+      "gasPriceGwei": 0.196531475,
+      "feeGwei": 18471.99333525,
+      "txHash": "0xfab0a32891e66c8ca57fae0b0d655b2ceeb2b7c3c51899e071d66e24c0a0b3f7"
+    },
+    {
+      "gasUsed": 93990,
+      "gasPriceGwei": 0.150573323,
+      "feeGwei": 14152.38662877,
+      "txHash": "0xc4a76cb9686248d4fb5d139c50aee11100b34dc31236a443c81cf71e01add9e7"
+    },
+    {
+      "gasUsed": 93978,
+      "gasPriceGwei": 0.115362313,
+      "feeGwei": 10841.519451114,
+      "txHash": "0xf0f750404f566693cea1d33097d408cf77db9af58c45ffae022bc2851be11d8c"
+    },
+    {
+      "gasUsed": 93990,
+      "gasPriceGwei": 0.088385262,
+      "feeGwei": 8307.33077538,
+      "txHash": "0x4d6dfb8081ad2c6c1529ed94818792549e0971822941c261a99b915e248c167f"
+    }
+  ],
+  "assignReviewer": [
+    {
+      "gasUsed": 51008,
+      "gasPriceGwei": 0.850626781,
+      "feeGwei": 43388.770845248,
+      "txHash": "0xf20bb78451b0ef4cce9fe75b38861cb89fb8444fc5b942a0340387b5039472fd"
+    },
+    {
+      "gasUsed": 50996,
+      "gasPriceGwei": 0.651710839,
+      "feeGwei": 33234.645945644,
+      "txHash": "0x150992c48980580b56eb71c36a082248e373c4ac1315df2779b04f9604256201"
+    },
+    {
+      "gasUsed": 51008,
+      "gasPriceGwei": 0.499310656,
+      "feeGwei": 25468.837941248,
+      "txHash": "0xe9d52e7e1cdab1099cbd35a8add3d51d9df564c4cb17952090ef46745b835298"
+    },
+    {
+      "gasUsed": 51008,
+      "gasPriceGwei": 0.382548718,
+      "feeGwei": 19513.045007744,
+      "txHash": "0xf71a6a64e733a227810e4543a71d78bf6cdacdc06ae4a979fe60601b656111d5"
+    },
+    {
+      "gasUsed": 51008,
+      "gasPriceGwei": 0.293091125,
+      "feeGwei": 14949.992104,
+      "txHash": "0x38e19fc376c3deabddc7f3030a2b200163847757d784278471a243a9e3004a40"
+    },
+    {
+      "gasUsed": 51008,
+      "gasPriceGwei": 0.224552857,
+      "feeGwei": 11453.992129856,
+      "txHash": "0x9d7f72ea15ca5db7e0ae3f8292299411dc2ea9158d2fb978aa95e348e8f6dd0e"
+    },
+    {
+      "gasUsed": 51008,
+      "gasPriceGwei": 0.172042009,
+      "feeGwei": 8775.518795072,
+      "txHash": "0xb7f481045d80d36e9d20f4f0d03958a6abfafddfe235448ea59ef5ee29a67328"
+    },
+    {
+      "gasUsed": 51008,
+      "gasPriceGwei": 0.131810626,
+      "feeGwei": 6723.396411008,
+      "txHash": "0xe8ac4a2f0901f18ecb92170a8c5f08783bc5f1adaf2f7ae8545dcdb58f84588a"
+    },
+    {
+      "gasUsed": 51008,
+      "gasPriceGwei": 0.100987198,
+      "feeGwei": 5151.154995584,
+      "txHash": "0xb46c4d0890e883edb59b2eb2bd008107638906b6ab1b33e6c8c6ebf5928a8d25"
+    },
+    {
+      "gasUsed": 51008,
+      "gasPriceGwei": 0.077371718,
+      "feeGwei": 3946.576591744,
+      "txHash": "0xe46f139650d0a4283fd0e01a2f793a9911196cb1070e51bc19b86924e953a0af"
+    }
+  ],
+  "verifyManuscriptEstimateGas": [
+    28305,
+    28293,
+    28305,
+    28305,
+    28305,
+    28305,
+    28305,
+    28305,
+    28293,
+    28305
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "original_hash": "0xf7d5ec9c99003a058311facd7aea2671e3ada25c052f51242c6a139417f26bde",
+  "variants": [
+    {
+      "name": "one byte changed (first byte, offset 0)",
+      "hash": "0x7938a2e66fdad383a314d76c03fb0333667e6566e9729c48ab08c8649989a424"
+    },
+    {
+      "name": "one byte changed (middle byte, offset 175451)",
+      "hash": "0xb325d1290fc3f09f8461bc52132fd6316de463a8c0f99c2f9ef993fe0f771e9e"
+    },
+    {
+      "name": "one byte changed (last byte, offset 350902)",
+      "hash": "0x9779268796ca99acd9a57ef8c8d84df08c7658737551546234e99d6fafb98b10"
+    },
+    {
+      "name": "one byte changed (random offset 62453)",
+      "hash": "0x8b66be74e4aa0c12111ef7011a0db80d02d4ff67b1803b3267f21da8733350ed"
+    },
+    {
+      "name": "one byte changed (random offset 167501)",
+      "hash": "0x53ff6bd0b94eeb117fe4e77a35aea431ebba89c4f1103349d295c05afc269705"
+    },
+    {
+      "name": "one byte changed (random offset 263462)",
+      "hash": "0xf42596565c1c1a507e1807a1bcfe6e169f52011e147a83e031d76ad9900410fd"
+    },
+    {
+      "name": "one byte changed (random offset 268342)",
+      "hash": "0x4042b748dd9d2d3a075c37c35b8a921e820948971eeb48f10f0a3722750e2153"
+    },
+    {
+      "name": "one byte changed (random offset 339318)",
+      "hash": "0xdaa026b6961f95a050d5abb0049b119f12c9abe0b31cd662697e465cbbc1c943"
+    },
+    {
+      "name": "one byte changed (random offset 53811)",
+      "hash": "0x5cae351fa0c9b82f5195e03d3b5fbb1750b181121eac61544138dfae57a5d350"
+    },
+    {
+      "name": "one byte changed (random offset 117065)",
+      "hash": "0x66ffa58728a531db4b7bbe973d86ae166a120cb9d2616988e85c4f107c201b7b"
+    },
+    {
+      "name": "one byte changed (random offset 315113)",
+      "hash": "0x1e4efdc3aa135945edd4035b30d08d0062d0e0f329a0afb06e342e23a449ab03"
+    },
+    {
+      "name": "one byte changed (random offset 325836)",
+      "hash": "0x4e3daaeda4840ba737f261fea5bff1c184bc416db0a397a1ce93720472b4e880"
+    },
+    {
+      "name": "one byte changed (random offset 291797)",
+      "hash": "0x5c0db0583d1d59ea32d8c47db09bea812acad034b19fd2b66847e412d02189ab"
+    },
+    {
+      "name": "1 byte(s) appended at the end",
+      "hash": "0x54425582a17d5e6d322699b41d343db7aec27732d3dd0521d20e5ab264282b74"
+    },
+    {
+      "name": "16 byte(s) appended at the end",
+      "hash": "0x384f6544b4f01d71ec0d2e6e601c65b09d13ace10cd717438a2bc40fb8e88df7"
+    },
+    {
+      "name": "1024 byte(s) appended at the end",
+      "hash": "0x969dc60fd5b97057277341283b4b97331640970997423389784e15da7cda09a9"
+    },
+    {
+      "name": "replaced by random bytes of the same size",
+      "hash": "0x84ee506e2bbafe30731ba3f928887fb2809b6cd1f88cfe19219f1b96543665ca"
+    },
+    {
+      "name": "replaced by a different valid package of the same size",
+      "hash": "0x3addb515db6a5b403f048d8ce32717d563536b5f61fb92e65712f1dc8917694d"
+    }
+  ]
+}
