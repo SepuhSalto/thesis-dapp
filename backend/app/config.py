@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+from urllib.parse import urlparse
 
 from dotenv import load_dotenv
 
@@ -13,9 +14,23 @@ def pinata_jwt() -> str:
     return os.environ.get("PINATA_JWT", "")
 
 
+DEFAULT_GATEWAY = "https://ipfs.io/ipfs"
+
+
 def ipfs_gateway() -> str:
-    """Base URL used to download by CID. Set IPFS_GATEWAY in .env to use your own Pinata gateway."""
-    return os.environ.get("IPFS_GATEWAY", "https://ipfs.io/ipfs")
+    """Base URL used to download by CID. Set IPFS_GATEWAY in .env to use your own Pinata gateway.
+
+    Forgiving on purpose: an empty value falls back to the default, a missing https:// is added,
+    and a bare domain (my-name.mypinata.cloud) gets /ipfs appended.
+    """
+    value = os.environ.get("IPFS_GATEWAY", "").strip().rstrip("/")
+    if not value:
+        return DEFAULT_GATEWAY
+    if "://" not in value:
+        value = "https://" + value
+    if urlparse(value).path in ("", "/"):
+        value += "/ipfs"
+    return value
 
 
 def db_settings() -> dict:
