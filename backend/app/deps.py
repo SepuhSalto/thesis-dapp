@@ -9,7 +9,8 @@ from fastapi import Depends, Header, HTTPException, Request
 from . import auth
 from .db import Database
 
-USERNAME = re.compile(r"^[A-Za-z0-9_.-]{3,32}$")
+# 3-32 characters; letters, digits, _ . - and single spaces BETWEEN words (no leading/trailing/double spaces)
+USERNAME = re.compile(r"^(?=.{3,32}$)[A-Za-z0-9_.-]+(?: [A-Za-z0-9_.-]+)*$")
 WALLET = re.compile(r"^0x[0-9a-fA-F]{40}$")
 # attributes look like Key=Value; no spaces or parentheses (they would break policies)
 ATTRIBUTE = re.compile(r"^[A-Za-z0-9_.-]+=[A-Za-z0-9_.-]+$")

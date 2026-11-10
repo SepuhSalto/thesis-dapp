@@ -27,7 +27,7 @@ class RegisterRequest(BaseModel):
     @classmethod
     def _check_username(cls, v):
         if not USERNAME.match(v):
-            raise ValueError("username must be 3-32 characters: letters, digits, _ . -")
+            raise ValueError("username must be 3-32 characters: letters, digits, _ . - and single spaces between words")
         return v
 
     @field_validator("wallet_address")

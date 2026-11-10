@@ -166,3 +166,16 @@ def test_authority_keys_persist_between_restarts(tmp_path, db_settings):
     a = create_app(tmp_path, db_settings)
     b = create_app(tmp_path, db_settings)
     assert a.state.pk.to_dict() == b.state.pk.to_dict()
+
+
+def test_username_with_spaces_is_allowed_and_can_log_in(env):
+    client, _, _ = env
+    assert register(client, username="Mirza Ali Fahlevi").status_code == 201
+    headers = login(client, "Mirza Ali Fahlevi", "password123")   # login() itself asserts a 200
+    assert client.get("/api/auth/me", headers=headers).json()["username"] == "Mirza Ali Fahlevi"
+
+
+@pytest.mark.parametrize("name", [" leading", "trailing ", "two  spaces", "   ", "x" * 33])
+def test_badly_placed_spaces_are_rejected(env, name):
+    client, _, _ = env
+    assert register(client, username=name).status_code == 422
