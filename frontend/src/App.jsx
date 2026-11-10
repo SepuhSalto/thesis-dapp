@@ -2,6 +2,10 @@ import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth";
 import Admin from "./pages/Admin";
 import Login from "./pages/Login";
+import Researcher from "./pages/Researcher";
+import ReviewManuscript from "./pages/ReviewManuscript";
+import Reviewer from "./pages/Reviewer";
+import Upload from "./pages/Upload";
 
 const HOME = { admin: "/admin", researcher: "/researcher", reviewer: "/reviewer" };
 
@@ -11,6 +15,12 @@ function Layout({ children }) {
     <>
       <header className="bar">
         <Link to="/" className="brand">Manuscript Vault</Link>
+        {user.role === "researcher" && (
+          <nav>
+            <Link to="/researcher">Dashboard</Link>
+            <Link to="/researcher/upload">Upload</Link>
+          </nav>
+        )}
         <span className="spacer" />
         <span className="muted">{user.username} · {user.role}</span>
         <button onClick={logout}>Log out</button>
@@ -35,15 +45,16 @@ function Home() {
   return <Navigate to={user ? HOME[user.role] : "/login"} replace />;
 }
 
-const Placeholder = ({ title }) => <div className="card"><h2>{title}</h2><p className="muted">Coming next.</p></div>;
 
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
-      <Route path="/researcher" element={<RequireRole roles={["researcher"]}><Placeholder title="Researcher dashboard" /></RequireRole>} />
-      <Route path="/reviewer" element={<RequireRole roles={["reviewer"]}><Placeholder title="Reviewer dashboard" /></RequireRole>} />
+      <Route path="/researcher" element={<RequireRole roles={["researcher"]}><Researcher /></RequireRole>} />
+      <Route path="/researcher/upload" element={<RequireRole roles={["researcher"]}><Upload /></RequireRole>} />
+      <Route path="/reviewer" element={<RequireRole roles={["reviewer"]}><Reviewer /></RequireRole>} />
+      <Route path="/reviewer/manuscript/:cid" element={<RequireRole roles={["reviewer"]}><ReviewManuscript /></RequireRole>} />
       <Route path="/admin" element={<RequireRole roles={["admin"]}><Admin /></RequireRole>} />
       <Route path="*" element={<Home />} />
     </Routes>

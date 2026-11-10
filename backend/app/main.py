@@ -43,6 +43,17 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class WalletRequest(BaseModel):
+    wallet_address: str
+
+    @field_validator("wallet_address")
+    @classmethod
+    def _check_wallet(cls, v):
+        if not WALLET.match(v):
+            raise ValueError("wallet_address must look like 0x followed by 40 hex characters")
+        return v
+
+
 class IssueKeyRequest(BaseModel):
     attributes: List[str] = Field(min_length=1, max_length=20)
 
@@ -106,6 +117,11 @@ def create_app(data_dir: Optional[Path] = None, db_settings: Optional[dict] = No
     def logout(authorization: str = Header(default=""), db: Database = Depends(get_db),
                user=Depends(current_user)):
         db.delete_session(auth.token_hash(authorization[7:]))
+
+    @app.put("/api/auth/wallet")
+    def set_wallet(body: WalletRequest, db: Database = Depends(get_db), user=Depends(current_user)):
+        db.set_user_wallet(user["id"], body.wallet_address)
+        return public_user(db.get_user(user["id"]))
 
     @app.get("/api/auth/me")
     def me(user=Depends(current_user)):

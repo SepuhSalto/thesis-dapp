@@ -65,7 +65,45 @@ def user_attributes(user) -> set:
     return set(json.loads(user["attributes"])) if user["attributes"] else set()
 
 
+def matches(user, row) -> bool:
+    """Does this reviewer's attribute key satisfy the manuscript's policy?"""
+    return bool(user["secret_key"]) and satisfies(parse_policy(row["policy"]), user_attributes(user))
+
+
+def require_access(user, row, db: Database) -> None:
+    """Who may see a manuscript at all: its owner, an admin, or a reviewer assigned to it."""
+    if user["role"] == "researcher" and row["owner_id"] != user["id"]:
+        raise HTTPException(403, "not your manuscript")
+    if user["role"] == "reviewer" and not db.is_assigned(row["id"], user["id"]):
+        raise HTTPException(403, "you are not assigned to this manuscript")
+
+
+def describe(user, row, assignments) -> dict:
+    """The manuscript as this particular user is allowed to see it."""
+    item = public_manuscript(row)
+    mine = [a for a in assignments if a["manuscript_id"] == row["id"]]
+    item["reviewer_count"] = len(mine)
+    if user["role"] == "reviewer":
+        item["match"] = matches(user, row)
+    if user["role"] == "admin":
+        item["reviewers"] = [{"id": a["reviewer_id"], "username": a["reviewer"],
+                              "wallet_address": a["wallet_address"], "tx_hash": a["tx_hash"]} for a in mine]
+    return item
+
+
 class AnchorRequest(BaseModel):
+    tx_hash: str
+
+    @field_validator("tx_hash")
+    @classmethod
+    def _check(cls, v):
+        if not TX_HASH.match(v):
+            raise ValueError("tx_hash must be 0x followed by 64 hex characters")
+        return v.lower()
+
+
+class AssignRequest(BaseModel):
+    reviewer_id: int
     tx_hash: str
 
     @field_validator("tx_hash")
@@ -105,21 +143,20 @@ def upload_manuscript(request: Request,
         db.create_manuscript(cid, title, policy, package.doc_hash_hex, user["id"])
     except ManuscriptExists:
         raise HTTPException(409, "this package is already recorded")
-    return public_manuscript(db.get_manuscript_by_cid(cid))
+    return describe(user, db.get_manuscript_by_cid(cid), [])
 
 
 @router.get("")
 def list_manuscripts(user=Depends(current_user), db: Database = Depends(get_db)):
-    """Researchers see their own; reviewers and admins see all (reviewers also get a `match` flag)."""
-    rows = db.list_manuscripts(owner_id=user["id"] if user["role"] == "researcher" else None)
-    attrs = user_attributes(user)
-    result = []
-    for row in rows:
-        item = public_manuscript(row)
-        if user["role"] == "reviewer":
-            item["match"] = bool(user["secret_key"]) and satisfies(parse_policy(row["policy"]), attrs)
-        result.append(item)
-    return result
+    """Researchers: their own. Reviewers: the ones assigned to them (with a `match` flag). Admins: all."""
+    if user["role"] == "researcher":
+        rows = db.list_manuscripts(owner_id=user["id"])
+    elif user["role"] == "reviewer":
+        rows = db.list_assigned_manuscripts(user["id"])
+    else:
+        rows = db.list_manuscripts()
+    assignments = db.list_assignments()
+    return [describe(user, row, assignments) for row in rows]
 
 
 @router.get("/{cid}")
@@ -127,9 +164,8 @@ def get_manuscript(cid: str, user=Depends(current_user), db: Database = Depends(
     row = db.get_manuscript_by_cid(cid)
     if row is None:
         raise HTTPException(404, "manuscript not found")
-    if user["role"] == "researcher" and row["owner_id"] != user["id"]:
-        raise HTTPException(403, "not your manuscript")
-    return public_manuscript(row)
+    require_access(user, row, db)
+    return describe(user, row, db.list_assignments())
 
 
 @router.post("/{cid}/anchor")
@@ -140,7 +176,38 @@ def anchor_manuscript(cid: str, body: AnchorRequest,
     if row is None or row["owner_id"] != user["id"]:
         raise HTTPException(404, "manuscript not found")
     db.set_manuscript_tx(cid, body.tx_hash)
-    return public_manuscript(db.get_manuscript_by_cid(cid))
+    return describe(user, db.get_manuscript_by_cid(cid), db.list_assignments())
+
+
+@router.post("/{cid}/assign")
+def assign_reviewer(cid: str, body: AssignRequest,
+                    user=Depends(require_role("admin")), db: Database = Depends(get_db)):
+    """The admin calls this after MetaMask confirms assignReviewer(): mirror the assignment here."""
+    row = db.get_manuscript_by_cid(cid)
+    if row is None:
+        raise HTTPException(404, "manuscript not found")
+    reviewer = db.get_user(body.reviewer_id)
+    if reviewer is None:
+        raise HTTPException(404, "reviewer not found")
+    if reviewer["role"] != "reviewer":
+        raise HTTPException(400, "only reviewers can be assigned to a manuscript")
+    db.assign_reviewer(row["id"], reviewer["id"], body.tx_hash)
+    return describe(user, row, db.list_assignments())
+
+
+@router.get("/{cid}/package")
+def get_package(cid: str, request: Request,
+                user=Depends(current_user), db: Database = Depends(get_db)):
+    """The encrypted package exactly as stored on IPFS. The browser hashes it and checks the hash on-chain."""
+    row = db.get_manuscript_by_cid(cid)
+    if row is None:
+        raise HTTPException(404, "manuscript not found")
+    require_access(user, row, db)
+    try:
+        data = get_ipfs(request).download(cid)
+    except IPFSError as exc:
+        raise HTTPException(502, f"IPFS download failed: {exc}")
+    return Response(content=data, media_type="application/octet-stream")
 
 
 @router.get("/{cid}/download")
@@ -150,6 +217,7 @@ def download_manuscript(cid: str, request: Request,
     row = db.get_manuscript_by_cid(cid)
     if row is None:
         raise HTTPException(404, "manuscript not found")
+    require_access(user, row, db)
     if not user["secret_key"]:
         raise HTTPException(403, "no attribute key has been issued to you yet")
 

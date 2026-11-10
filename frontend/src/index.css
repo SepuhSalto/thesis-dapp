@@ -36,3 +36,16 @@ code, .mono { font-family: ui-monospace, monospace; font-size: .85em; word-break
 .actions { white-space: nowrap; text-align: right; }
 .actions button + button { margin-left: .4rem; }
 .editor { display: grid; gap: .5rem; padding: .5rem 0; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; }
+.stats .card { gap: .1rem; }
+.stats strong { font-size: 1.8rem; }
+.stack { display: grid; gap: .3rem; justify-items: start; }
+.bar nav { display: flex; gap: .75rem; margin-left: 1rem; }
+.bar nav a { color: var(--muted); text-decoration: none; }
+.bar nav a:hover { color: var(--text); }
+.tag-ok { color: var(--ok); border-color: var(--ok); }
+.tag-bad { color: var(--danger); border-color: var(--danger); }
+.pdf { width: 100%; height: 80vh; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.denied { border-color: var(--danger); }
+.compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; }
+ul.plain { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .25rem; }

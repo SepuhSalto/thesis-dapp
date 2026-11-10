@@ -42,6 +42,18 @@ SCHEMA = [
         FOREIGN KEY (owner_id) REFERENCES users (id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     """,
+    """
+    CREATE TABLE IF NOT EXISTS assignments (
+        id            INT AUTO_INCREMENT PRIMARY KEY,
+        manuscript_id INT NOT NULL,
+        reviewer_id   INT NOT NULL,
+        tx_hash       CHAR(66) NULL,
+        created_at    BIGINT NOT NULL,
+        UNIQUE KEY one_assignment (manuscript_id, reviewer_id),
+        FOREIGN KEY (manuscript_id) REFERENCES manuscripts (id) ON DELETE CASCADE,
+        FOREIGN KEY (reviewer_id) REFERENCES users (id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """,
 ]
 
 _DUPLICATE_ENTRY = 1062
@@ -137,6 +149,9 @@ class Database:
     def clear_user_key(self, user_id: int) -> None:
         self._run("UPDATE users SET attributes = NULL, secret_key = NULL WHERE id = %s", (user_id,))
 
+    def set_user_wallet(self, user_id: int, wallet_address: str) -> None:
+        self._run("UPDATE users SET wallet_address = %s WHERE id = %s", (wallet_address, user_id))
+
     # --------------------------------------------------------------- sessions
     def create_session(self, token_hash: str, user_id: int, ttl_seconds: int) -> None:
         self._run("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (%s, %s, %s)",
@@ -182,11 +197,40 @@ class Database:
     def set_manuscript_tx(self, cid: str, tx_hash: str) -> None:
         self._run("UPDATE manuscripts SET tx_hash = %s WHERE cid = %s", (tx_hash, cid))
 
+    # ------------------------------------------------------------ assignments
+    def assign_reviewer(self, manuscript_id: int, reviewer_id: int, tx_hash: Optional[str]) -> None:
+        """Record (or update the transaction of) a reviewer assignment. Assigning twice is harmless."""
+        existing = self._one("SELECT id FROM assignments WHERE manuscript_id = %s AND reviewer_id = %s",
+                             (manuscript_id, reviewer_id))
+        if existing:
+            self._run("UPDATE assignments SET tx_hash = %s WHERE id = %s", (tx_hash, existing["id"]))
+        else:
+            self._run("INSERT INTO assignments (manuscript_id, reviewer_id, tx_hash, created_at) "
+                      "VALUES (%s, %s, %s, %s)", (manuscript_id, reviewer_id, tx_hash, int(time.time())))
+
+    def is_assigned(self, manuscript_id: int, reviewer_id: int) -> bool:
+        return self._one("SELECT id FROM assignments WHERE manuscript_id = %s AND reviewer_id = %s",
+                         (manuscript_id, reviewer_id)) is not None
+
+    def list_assignments(self) -> List[dict]:
+        return self._all(
+            "SELECT assignments.manuscript_id, assignments.reviewer_id, assignments.tx_hash, "
+            "users.username AS reviewer, users.wallet_address AS wallet_address "
+            "FROM assignments JOIN users ON users.id = assignments.reviewer_id ORDER BY assignments.id")
+
+    def list_assigned_manuscripts(self, reviewer_id: int) -> List[dict]:
+        return self._all(
+            "SELECT manuscripts.*, users.username AS owner FROM assignments "
+            "JOIN manuscripts ON manuscripts.id = assignments.manuscript_id "
+            "JOIN users ON users.id = manuscripts.owner_id "
+            "WHERE assignments.reviewer_id = %s ORDER BY manuscripts.id DESC", (reviewer_id,))
+
     # ------------------------------------------------------------- test helper
     def wipe_all_data(self) -> None:
         """Delete every row. Only the tests call this, and only on the *_test database."""
         with self._conn() as conn, conn.cursor() as cur:
             cur.execute("DELETE FROM sessions")
+            cur.execute("DELETE FROM assignments")
             cur.execute("DELETE FROM manuscripts")
             cur.execute("DELETE FROM users")
             cur.execute("ALTER TABLE users AUTO_INCREMENT = 1")

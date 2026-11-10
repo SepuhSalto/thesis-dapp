@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import { api } from "../api";
+import AdminManuscripts from "./AdminManuscripts";
 
 const short = (addr) => (addr ? `${addr.slice(0, 6)}...${addr.slice(-4)}` : "-");
 
@@ -43,7 +44,7 @@ function KeyEditor({ user, onDone }) {
   );
 }
 
-export default function Admin() {
+function UsersPanel() {
   const [users, setUsers] = useState(null);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(null); // user id whose editor is open
@@ -128,5 +129,14 @@ export default function Admin() {
         </table>
       )}
     </div>
+  );
+}
+
+export default function Admin() {
+  return (
+    <>
+      <UsersPanel />
+      <AdminManuscripts />
+    </>
   );
 }
