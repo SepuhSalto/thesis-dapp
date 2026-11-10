@@ -1,5 +1,6 @@
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth";
+import Admin from "./pages/Admin";
 import Login from "./pages/Login";
 
 const HOME = { admin: "/admin", researcher: "/researcher", reviewer: "/reviewer" };
@@ -43,7 +44,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/researcher" element={<RequireRole roles={["researcher"]}><Placeholder title="Researcher dashboard" /></RequireRole>} />
       <Route path="/reviewer" element={<RequireRole roles={["reviewer"]}><Placeholder title="Reviewer dashboard" /></RequireRole>} />
-      <Route path="/admin" element={<RequireRole roles={["admin"]}><Placeholder title="Admin panel" /></RequireRole>} />
+      <Route path="/admin" element={<RequireRole roles={["admin"]}><Admin /></RequireRole>} />
       <Route path="*" element={<Home />} />
     </Routes>
   );
