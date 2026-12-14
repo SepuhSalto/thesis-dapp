@@ -43,5 +43,5 @@ export function AuthProvider({ children }) {
   );
 }
 
-// oxlint-disable-next-line react/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext);

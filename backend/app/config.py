@@ -33,6 +33,27 @@ def ipfs_gateway() -> str:
     return value
 
 
+def rpc_url() -> str:
+    """Ethereum node used to READ the contract (Sepolia)."""
+    return os.environ.get("SEPOLIA_RPC_URL", "").strip()
+
+
+def contract_address() -> str:
+    return os.environ.get("CONTRACT_ADDRESS", "").strip()
+
+
+def chain_id() -> int:
+    return int(os.environ.get("CHAIN_ID", "") or 11155111)      # Sepolia
+
+
+def aes_engine() -> str:
+    """'scratch' = our own AES (crypto/gcm.py), 'library' = OpenSSL (crypto/gcm_lib.py). Same file format."""
+    value = os.environ.get("AES_ENGINE", "").strip().lower() or "scratch"
+    if value not in ("scratch", "library"):
+        raise ValueError("AES_ENGINE must be 'scratch' or 'library'")
+    return value
+
+
 def db_settings() -> dict:
     """MySQL/MariaDB connection settings from .env."""
     return {

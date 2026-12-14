@@ -30,7 +30,7 @@ export default function AdminManuscripts() {
     setError("");
     try {
       // the on-chain record first; only a confirmed transaction is mirrored in the backend
-      const { txHash } = await assignOnChain(m.cid, reviewer.wallet_address);
+      const { txHash } = await assignOnChain(m, reviewer.wallet_address);
       await api(`/api/manuscripts/${m.cid}/assign`, { method: "POST", json: { reviewer_id: reviewer.id, tx_hash: txHash } });
       setReloadKey((k) => k + 1);
     } catch (err) {
@@ -84,7 +84,7 @@ export default function AdminManuscripts() {
                 <td>
                   <div className="row">
                     <select value={choice[m.cid] || ""} onChange={(e) => setChoice({ ...choice, [m.cid]: e.target.value })}
-                            disabled={!m.tx_hash || working === m.cid}>
+                            disabled={!m.tx_hash || !m.commitment || working === m.cid}>
                       <option value="">Reviewer...</option>
                       {reviewers.map((r) => (
                         <option key={r.id} value={r.id} disabled={!r.wallet_address}>
@@ -92,10 +92,11 @@ export default function AdminManuscripts() {
                         </option>
                       ))}
                     </select>
-                    <button onClick={() => assign(m)} disabled={!m.tx_hash || !choice[m.cid] || working === m.cid}>
+                    <button onClick={() => assign(m)} disabled={!m.tx_hash || !m.commitment || !choice[m.cid] || working === m.cid}>
                       {working === m.cid ? "Waiting..." : "Assign"}
                     </button>
                   </div>
+                  {m.tx_hash && !m.commitment && <div className="muted small">Old contract: the researcher must upload it again.</div>}
                   {!m.tx_hash && <div className="muted small">The researcher must anchor it first.</div>}
                 </td>
               </tr>

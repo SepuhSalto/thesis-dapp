@@ -5,7 +5,9 @@ from typing import List, Literal, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
+from starlette.formparsers import MultiPartParser
 
 from . import auth, authority, config, manuscripts
 from .crypto import cpabe
@@ -13,7 +15,12 @@ from .db import Database, UsernameTaken
 from .deps import ATTRIBUTE, USERNAME, WALLET, current_user, get_db, public_user, require_role
 
 SESSION_TTL = 8 * 3600
-DEFAULT_DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+DEFAULT_DATA_DIR = Path(__file__).resolve().parents[1] / "authority_keys"
+
+# Uploads above 1 MB normally go to a temporary file. Keep every accepted upload in memory instead, so the
+# plaintext PDF never touches the disk. Larger bodies are refused before they are read (see limit_body).
+MAX_BODY_BYTES = manuscripts.MAX_PDF_BYTES + 1024 * 1024
+MultiPartParser.spool_max_size = MAX_BODY_BYTES
 
 
 # ----------------------------------------------------------------- request models
@@ -68,14 +75,26 @@ class IssueKeyRequest(BaseModel):
 
 # ---------------------------------------------------------------------- the app
 def create_app(data_dir: Optional[Path] = None, db_settings: Optional[dict] = None,
-               ipfs=None) -> FastAPI:
-    """`ipfs` can be any object with upload(bytes, name)->cid and download(cid)->bytes (tests use a fake)."""
+               ipfs=None, chain=None) -> FastAPI:
+    """`ipfs` can be any object with upload(bytes, name)->cid and download(cid)->bytes (tests use a fake).
+    `chain` can be any object with the methods of chain.RegistryClient."""
     data_dir = Path(data_dir) if data_dir else DEFAULT_DATA_DIR
     app = FastAPI(title="Thesis DApp backend")
     app.state.db = Database(db_settings or config.db_settings())
     app.state.pk, app.state.msk = authority.load_or_create(data_dir)
     app.state.data_dir = data_dir
     app.state.ipfs = ipfs          # None = create the Pinata client on first use
+    app.state.chain = chain        # None = create the Sepolia reader on first use
+
+    @app.middleware("http")
+    async def limit_body(request: Request, call_next):
+        if request.method in ("POST", "PUT"):
+            length = request.headers.get("content-length", "")
+            if "multipart" in request.headers.get("content-type", "") and not length.isdigit():
+                return JSONResponse({"detail": "Content-Length is required"}, 411)
+            if length.isdigit() and int(length) > MAX_BODY_BYTES:
+                return JSONResponse({"detail": "file is too large"}, 413)
+        return await call_next(request)
 
     app.add_middleware(
         CORSMiddleware,

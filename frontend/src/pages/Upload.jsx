@@ -2,8 +2,9 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
-import { anchorAndRecord } from "../contract";
-import { formatSize, sameAddress, shortHash, txUrl } from "../format";
+import WalletBanner from "../components/WalletBanner";
+import { anchorAndRecord, saveReceipt } from "../contract";
+import { formatSize, shortHash, txUrl } from "../format";
 
 const MAX_BYTES = 30 * 1024 * 1024;
 
@@ -16,6 +17,8 @@ export default function Upload() {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(null);   // the manuscript, once the backend has stored it
   const [result, setResult] = useState(null); // { manuscript, from } once anchored
+
+  const getReceipt = (m) => saveReceipt(m).catch((err) => setError(err.message));
 
   const busy = step === "encrypting" || step === "anchoring";
 
@@ -74,23 +77,29 @@ export default function Upload() {
             <tr><th>Transaction</th><td><a href={txUrl(m.tx_hash)} target="_blank" rel="noreferrer" className="mono">{shortHash(m.tx_hash, 12, 8)}</a></td></tr>
           </tbody>
         </table>
-        {user.wallet_address && !sameAddress(user.wallet_address, result.from) && (
-          <p className="error">Note: the transaction was signed by {shortHash(result.from, 8, 6)}, which is not the wallet registered for your account.</p>
-        )}
+        <p>
+          Keep the receipt together with your original PDF. Anyone can check them against the blockchain to see
+          that your wallet had exactly this PDF at this time.
+        </p>
+        {error && <p className="error">{error}</p>}
         <div className="row">
-          <Link to="/researcher"><button className="primary">Go to dashboard</button></Link>
+          <button className="primary" onClick={() => getReceipt(m)}>Download receipt</button>
+          <Link to="/researcher"><button>Go to dashboard</button></Link>
           <button onClick={() => { setSaved(null); setResult(null); setFile(null); setTitle(""); setStep("idle"); }}>Upload another</button>
         </div>
       </div>
     );
   }
 
+  if (!user.wallet_address) return <WalletBanner />;
+
   return (
     <form className="card" onSubmit={submit}>
       <h2>Upload manuscript</h2>
       <p className="muted">
         The PDF is encrypted before it leaves the server's memory; only the encrypted package goes to IPFS.
-        Afterwards MetaMask asks you to sign one transaction that records the proof of priority.
+        Afterwards MetaMask asks you to sign one transaction that records the proof of priority
+        for <span className="mono">{shortHash(user.wallet_address, 8, 6)}</span>.
       </p>
 
       <label>Title

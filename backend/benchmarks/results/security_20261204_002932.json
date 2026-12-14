@@ -1,0 +1,353 @@
+{
+  "date": "2026-12-04T00:21:14",
+  "scenario_1": {
+    "policy": "Role=Reviewer AND JournalID=JIKI",
+    "control_valid_key_decrypts": true,
+    "variants": [
+      {
+        "variant": "wrong_journal (the proposal's case)",
+        "mode": "normal",
+        "stopped_by": "attribute check",
+        "trials": 30,
+        "blocked": 30,
+        "reasons": {
+          "PolicyNotSatisfied": 30
+        },
+        "pass": true
+      },
+      {
+        "variant": "wrong_role",
+        "mode": "normal",
+        "stopped_by": "attribute check",
+        "trials": 30,
+        "blocked": 30,
+        "reasons": {
+          "PolicyNotSatisfied": 30
+        },
+        "pass": true
+      },
+      {
+        "variant": "completely_different",
+        "mode": "normal",
+        "stopped_by": "attribute check",
+        "trials": 30,
+        "blocked": 30,
+        "reasons": {
+          "PolicyNotSatisfied": 30
+        },
+        "pass": true
+      },
+      {
+        "variant": "missing_attribute",
+        "mode": "normal",
+        "stopped_by": "attribute check",
+        "trials": 30,
+        "blocked": 30,
+        "reasons": {
+          "PolicyNotSatisfied": 30
+        },
+        "pass": true
+      },
+      {
+        "variant": "extra_unrelated_attributes",
+        "mode": "normal",
+        "stopped_by": "attribute check",
+        "trials": 30,
+        "blocked": 30,
+        "reasons": {
+          "PolicyNotSatisfied": 30
+        },
+        "pass": true
+      },
+      {
+        "variant": "case_variant",
+        "mode": "normal",
+        "stopped_by": "attribute check",
+        "trials": 30,
+        "blocked": 30,
+        "reasons": {
+          "PolicyNotSatisfied": 30
+        },
+        "pass": true
+      },
+      {
+        "variant": "wrong_journal (the proposal's case)",
+        "mode": "bypassed",
+        "stopped_by": "mathematics (GCM tag)",
+        "trials": 30,
+        "blocked": 30,
+        "reasons": {
+          "InvalidTag (authentication failed)": 30
+        },
+        "pass": true
+      },
+      {
+        "variant": "wrong_role",
+        "mode": "bypassed",
+        "stopped_by": "mathematics (GCM tag)",
+        "trials": 30,
+        "blocked": 30,
+        "reasons": {
+          "InvalidTag (authentication failed)": 30
+        },
+        "pass": true
+      },
+      {
+        "variant": "completely_different",
+        "mode": "bypassed",
+        "stopped_by": "mathematics (GCM tag)",
+        "trials": 30,
+        "blocked": 30,
+        "reasons": {
+          "InvalidTag (authentication failed)": 30
+        },
+        "pass": true
+      },
+      {
+        "variant": "missing_attribute",
+        "mode": "bypassed",
+        "stopped_by": "mathematics (GCM tag)",
+        "trials": 30,
+        "blocked": 30,
+        "reasons": {
+          "InvalidTag (authentication failed)": 30
+        },
+        "pass": true
+      },
+      {
+        "variant": "extra_unrelated_attributes",
+        "mode": "bypassed",
+        "stopped_by": "mathematics (GCM tag)",
+        "trials": 30,
+        "blocked": 30,
+        "reasons": {
+          "InvalidTag (authentication failed)": 30
+        },
+        "pass": true
+      },
+      {
+        "variant": "case_variant",
+        "mode": "bypassed",
+        "stopped_by": "mathematics (GCM tag)",
+        "trials": 30,
+        "blocked": 30,
+        "reasons": {
+          "InvalidTag (authentication failed)": 30
+        },
+        "pass": true
+      },
+      {
+        "variant": "collusion (components of two users combined)",
+        "mode": "bypassed",
+        "stopped_by": "mathematics (GCM tag)",
+        "trials": 30,
+        "blocked": 30,
+        "reasons": {
+          "InvalidTag (authentication failed)": 30
+        },
+        "pass": true
+      },
+      {
+        "variant": "relabelled_component (JTECH key claims JIKI)",
+        "mode": "bypassed",
+        "stopped_by": "mathematics (GCM tag)",
+        "trials": 30,
+        "blocked": 30,
+        "reasons": {
+          "InvalidTag (authentication failed)": 30
+        },
+        "pass": true
+      }
+    ],
+    "pass": true
+  },
+  "scenario_2": {
+    "package_bytes": 350903,
+    "cid": "bafybeidcomgdcoiibjbsglbhukvivrjt57rhdlv2f5prk43nqbm22ldare",
+    "tampered_cid": "bafybeibhqamgdimk5jwi74om4gwt6rr6el3hg4vhu4izwjpdtryuqsdjqq",
+    "control_untouched_ok": true,
+    "variants": [
+      {
+        "variant": "one byte changed (first byte, offset 0)",
+        "same_size": true,
+        "hash_mismatch_detected": true,
+        "decryption_also_refused": true,
+        "decrypt_result": "PackageFormatError",
+        "pass": true
+      },
+      {
+        "variant": "one byte changed (middle byte, offset 175451)",
+        "same_size": true,
+        "hash_mismatch_detected": true,
+        "decryption_also_refused": true,
+        "decrypt_result": "InvalidTag (authentication failed)",
+        "pass": true
+      },
+      {
+        "variant": "one byte changed (last byte, offset 350902)",
+        "same_size": true,
+        "hash_mismatch_detected": true,
+        "decryption_also_refused": true,
+        "decrypt_result": "PackageFormatError",
+        "pass": true
+      },
+      {
+        "variant": "one byte changed (random offset 62453)",
+        "same_size": true,
+        "hash_mismatch_detected": true,
+        "decryption_also_refused": true,
+        "decrypt_result": "InvalidTag (authentication failed)",
+        "pass": true
+      },
+      {
+        "variant": "one byte changed (random offset 167501)",
+        "same_size": true,
+        "hash_mismatch_detected": true,
+        "decryption_also_refused": true,
+        "decrypt_result": "InvalidTag (authentication failed)",
+        "pass": true
+      },
+      {
+        "variant": "one byte changed (random offset 263462)",
+        "same_size": true,
+        "hash_mismatch_detected": true,
+        "decryption_also_refused": true,
+        "decrypt_result": "InvalidTag (authentication failed)",
+        "pass": true
+      },
+      {
+        "variant": "one byte changed (random offset 268342)",
+        "same_size": true,
+        "hash_mismatch_detected": true,
+        "decryption_also_refused": true,
+        "decrypt_result": "InvalidTag (authentication failed)",
+        "pass": true
+      },
+      {
+        "variant": "one byte changed (random offset 339318)",
+        "same_size": true,
+        "hash_mismatch_detected": true,
+        "decryption_also_refused": true,
+        "decrypt_result": "InvalidTag (authentication failed)",
+        "pass": true
+      },
+      {
+        "variant": "one byte changed (random offset 53811)",
+        "same_size": true,
+        "hash_mismatch_detected": true,
+        "decryption_also_refused": true,
+        "decrypt_result": "InvalidTag (authentication failed)",
+        "pass": true
+      },
+      {
+        "variant": "one byte changed (random offset 117065)",
+        "same_size": true,
+        "hash_mismatch_detected": true,
+        "decryption_also_refused": true,
+        "decrypt_result": "InvalidTag (authentication failed)",
+        "pass": true
+      },
+      {
+        "variant": "one byte changed (random offset 315113)",
+        "same_size": true,
+        "hash_mismatch_detected": true,
+        "decryption_also_refused": true,
+        "decrypt_result": "InvalidTag (authentication failed)",
+        "pass": true
+      },
+      {
+        "variant": "one byte changed (random offset 325836)",
+        "same_size": true,
+        "hash_mismatch_detected": true,
+        "decryption_also_refused": true,
+        "decrypt_result": "PackageFormatError",
+        "pass": true
+      },
+      {
+        "variant": "one byte changed (random offset 291797)",
+        "same_size": true,
+        "hash_mismatch_detected": true,
+        "decryption_also_refused": true,
+        "decrypt_result": "InvalidTag (authentication failed)",
+        "pass": true
+      },
+      {
+        "variant": "1 byte(s) appended at the end",
+        "same_size": false,
+        "hash_mismatch_detected": true,
+        "decryption_also_refused": true,
+        "decrypt_result": "PackageFormatError",
+        "pass": true
+      },
+      {
+        "variant": "16 byte(s) appended at the end",
+        "same_size": false,
+        "hash_mismatch_detected": true,
+        "decryption_also_refused": true,
+        "decrypt_result": "PackageFormatError",
+        "pass": true
+      },
+      {
+        "variant": "1024 byte(s) appended at the end",
+        "same_size": false,
+        "hash_mismatch_detected": true,
+        "decryption_also_refused": true,
+        "decrypt_result": "PackageFormatError",
+        "pass": true
+      },
+      {
+        "variant": "replaced by random bytes of the same size",
+        "same_size": true,
+        "hash_mismatch_detected": true,
+        "decryption_also_refused": true,
+        "decrypt_result": "PackageFormatError",
+        "pass": true
+      },
+      {
+        "variant": "replaced by a different valid package of the same size",
+        "same_size": true,
+        "hash_mismatch_detected": true,
+        "decryption_also_refused": false,
+        "decrypt_result": "PLAINTEXT RECOVERED",
+        "pass": true
+      }
+    ],
+    "hashes_file": "/home/sepuhsalto/Documents/Skripsi/thesis-dapp/backend/benchmarks/results/tamper_hashes.json",
+    "pass": true
+  },
+  "scenario_3": {
+    "cases": [
+      {
+        "case": "author opens the commitment (control)",
+        "matches": true,
+        "expected": true,
+        "pass": true
+      },
+      {
+        "case": "thief copied the commitment and even knows the PDF and the secret",
+        "matches": false,
+        "expected": false,
+        "pass": true
+      },
+      {
+        "case": "thief knows the PDF but not the secret",
+        "matches": false,
+        "expected": false,
+        "pass": true
+      },
+      {
+        "case": "author's wallet with a guessed secret",
+        "matches": false,
+        "expected": false,
+        "pass": true
+      },
+      {
+        "case": "author's wallet with a PDF changed by one byte",
+        "matches": false,
+        "expected": false,
+        "pass": true
+      }
+    ],
+    "pass": true
+  }
+}

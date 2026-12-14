@@ -1,0 +1,12 @@
+{
+  "type": "thesis-priority-receipt-v1",
+  "title": "asdqwadasd",
+  "cid": "bafkreidwt3eshrios673ootd2pbzeuo2b75aforehuy5wu7tyyr3cgu6lu",
+  "doc_hash": "0x769ec923c50e97bfb73a63d3c39251da0ffa02ba243d31db53f3c623b11a9e5d",
+  "owner_wallet": "0x2c25BDac0730D5a0015B361C0a92afFB3fc1ec47",
+  "secret": "26c1444813eb51b1d409798f171982bb46b295dff157f970c5d83f5710c2b33e",
+  "commitment": "0x7fcb17fc616c8cb683664b659819f47325a1f8782814d34dc9977931bb16778a",
+  "chain_id": 11155111,
+  "contract": "0xdd40616c35e709770054067d87b2590376FC1999",
+  "how_to_verify": "python -m scripts.verify_receipt receipt.json original.pdf"
+}

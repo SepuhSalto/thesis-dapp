@@ -51,3 +51,10 @@ def test_unreachable_server_gives_a_helpful_error_without_the_password():
 def test_missing_db_user_is_reported():
     with pytest.raises(DatabaseUnavailable):
         Database({"host": "127.0.0.1", "port": 3306, "user": "", "password": "", "database": "d"})
+
+
+def test_an_old_database_gets_the_new_columns(db_settings):
+    db = Database(db_settings)
+    db._run("ALTER TABLE manuscripts DROP COLUMN commitment")
+    db = Database(db_settings)                                    # like restarting the backend
+    assert db._one("SHOW COLUMNS FROM manuscripts LIKE 'commitment'") is not None

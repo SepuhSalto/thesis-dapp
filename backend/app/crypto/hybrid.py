@@ -22,9 +22,9 @@ import hashlib
 import json
 from dataclasses import dataclass
 
-from . import cpabe
+from . import cpabe, gcm, gcm_lib
 from . import pairing as P
-from .gcm import InvalidTag, gcm_decrypt, gcm_encrypt, generate_iv, generate_key
+from .gcm import InvalidTag, generate_iv, generate_key
 
 __all__ = [
     "EncryptedPackage", "PackageFormatError", "InvalidTag",
@@ -33,6 +33,7 @@ __all__ = [
 
 _KEM_DOMAIN = b"THESIS-CPABE-KEM-V1"
 _WRAPPED_KEY_SIZE = 32
+_ENGINES = {"scratch": gcm, "library": gcm_lib}      # same format, so they are interchangeable
 
 
 class PackageFormatError(ValueError):
@@ -76,10 +77,10 @@ def verify_hash(package_bytes: bytes, expected: bytes) -> bool:
     return doc_hash(package_bytes) == expected
 
 
-def encrypt_document(pk: cpabe.PublicKey, plaintext: bytes, policy: str) -> EncryptedPackage:
+def encrypt_document(pk: cpabe.PublicKey, plaintext: bytes, policy: str, engine: str = "scratch") -> EncryptedPackage:
     aes_key = generate_key()
     iv = generate_iv()
-    enc_doc = gcm_encrypt(aes_key, iv, plaintext, aad=policy.encode("utf-8"))
+    enc_doc = _ENGINES[engine].gcm_encrypt(aes_key, iv, plaintext, aad=policy.encode("utf-8"))
 
     kem_message = cpabe.random_message()
     abe_ct = cpabe.encrypt(pk, kem_message, policy)
@@ -96,7 +97,7 @@ def encrypt_document(pk: cpabe.PublicKey, plaintext: bytes, policy: str) -> Encr
     return EncryptedPackage(data=data, doc_hash=doc_hash(data))
 
 
-def decrypt_document(sk: cpabe.SecretKey, package_bytes: bytes) -> bytes:
+def decrypt_document(sk: cpabe.SecretKey, package_bytes: bytes, engine: str = "scratch") -> bytes:
     try:
         package = json.loads(package_bytes.decode("utf-8"))
         enc_doc = _unb64(package["enc_doc"])
@@ -111,4 +112,4 @@ def decrypt_document(sk: cpabe.SecretKey, package_bytes: bytes) -> bytes:
 
     kem_message = cpabe.decrypt(sk, abe_ct)            # may raise PolicyNotSatisfied
     aes_key = _xor(enc_key[-_WRAPPED_KEY_SIZE:], _mask_from_gt(kem_message))
-    return gcm_decrypt(aes_key, iv, enc_doc, aad=policy.encode("utf-8"))   # may raise InvalidTag
+    return _ENGINES[engine].gcm_decrypt(aes_key, iv, enc_doc, aad=policy.encode("utf-8"))   # may raise InvalidTag

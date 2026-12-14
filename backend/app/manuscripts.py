@@ -5,7 +5,8 @@ import json
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, field_validator
 
-from . import config
+from . import config, priority
+from .chain import ChainError, RegistryClient
 from .crypto import cpabe, hybrid
 from .crypto.cpabe import PolicyNotSatisfied
 from .crypto.gcm import InvalidTag
@@ -29,6 +30,28 @@ def get_ipfs(request: Request):
         except IPFSError as exc:
             raise HTTPException(503, str(exc))
     return request.app.state.ipfs
+
+
+def get_chain(request: Request):
+    if request.app.state.chain is None:
+        try:
+            request.app.state.chain = RegistryClient(config.rpc_url(), config.contract_address(), config.chain_id())
+        except ChainError as exc:
+            raise HTTPException(503, str(exc))
+    return request.app.state.chain
+
+
+def read_chain(function, *args):
+    """Call the chain reader. If it cannot answer, refuse: never fall back to trusting the database."""
+    try:
+        return function(*args)
+    except ChainError as exc:
+        raise HTTPException(502, f"blockchain check failed: {exc}")
+
+
+def require_current(row) -> None:
+    if not row["owner_wallet"] or not row["commitment"]:
+        raise HTTPException(409, "this manuscript belongs to the old contract; please upload it again")
 
 
 def validate_policy(text: str) -> str:
@@ -57,6 +80,8 @@ def public_manuscript(row) -> dict:
         "doc_hash": row["doc_hash"],
         "tx_hash": row["tx_hash"],
         "owner": row["owner"],
+        "owner_wallet": row["owner_wallet"],
+        "commitment": row["commitment"],
         "created_at": row["created_at"],
     }
 
@@ -124,6 +149,9 @@ def upload_manuscript(request: Request,
                       db: Database = Depends(get_db)):
     """Encrypt the PDF in memory, pin the package to IPFS, record it. Nothing sensitive is written to disk."""
     policy = validate_policy(policy)
+    wallet = user["wallet_address"]
+    if not wallet:
+        raise HTTPException(400, "link your MetaMask wallet before uploading: the proof of priority is tied to it")
     data = file.file.read(MAX_PDF_BYTES + 1)
     if len(data) > MAX_PDF_BYTES:
         raise HTTPException(413, "file is too large")
@@ -131,7 +159,9 @@ def upload_manuscript(request: Request,
         raise HTTPException(415, "only PDF files are accepted")
 
     ipfs = get_ipfs(request)                                   # fail early, before the slow part
-    package = hybrid.encrypt_document(request.app.state.pk, data, policy)
+    secret = priority.new_secret()
+    commitment = "0x" + priority.commitment(wallet, secret, data).hex()
+    package = hybrid.encrypt_document(request.app.state.pk, data, policy, engine=config.aes_engine())
     del data                                                   # plaintext leaves memory with the request
 
     try:
@@ -140,7 +170,8 @@ def upload_manuscript(request: Request,
         raise HTTPException(502, f"IPFS upload failed: {exc}")
 
     try:
-        db.create_manuscript(cid, title, policy, package.doc_hash_hex, user["id"])
+        db.create_manuscript(cid, title, policy, package.doc_hash_hex, user["id"],
+                             wallet, commitment, secret.hex())
     except ManuscriptExists:
         raise HTTPException(409, "this package is already recorded")
     return describe(user, db.get_manuscript_by_cid(cid), [])
@@ -169,20 +200,24 @@ def get_manuscript(cid: str, user=Depends(current_user), db: Database = Depends(
 
 
 @router.post("/{cid}/anchor")
-def anchor_manuscript(cid: str, body: AnchorRequest,
+def anchor_manuscript(cid: str, body: AnchorRequest, request: Request,
                       user=Depends(require_role("researcher")), db: Database = Depends(get_db)):
-    """The frontend calls this after MetaMask confirms submitManuscript(): remember the transaction."""
+    """The frontend calls this after MetaMask confirms submitManuscript(). Believe it only if the chain agrees."""
     row = db.get_manuscript_by_cid(cid)
     if row is None or row["owner_id"] != user["id"]:
         raise HTTPException(404, "manuscript not found")
+    require_current(row)
+    if not read_chain(get_chain(request).tx_submitted, body.tx_hash, cid, row["owner_wallet"],
+                      row["doc_hash"], row["commitment"]):
+        raise HTTPException(409, "this transaction did not register this manuscript on the blockchain")
     db.set_manuscript_tx(cid, body.tx_hash)
     return describe(user, db.get_manuscript_by_cid(cid), db.list_assignments())
 
 
 @router.post("/{cid}/assign")
-def assign_reviewer(cid: str, body: AssignRequest,
+def assign_reviewer(cid: str, body: AssignRequest, request: Request,
                     user=Depends(require_role("admin")), db: Database = Depends(get_db)):
-    """The admin calls this after MetaMask confirms assignReviewer(): mirror the assignment here."""
+    """The admin calls this after MetaMask confirms assignReviewer(). Mirrored only if the chain agrees."""
     row = db.get_manuscript_by_cid(cid)
     if row is None:
         raise HTTPException(404, "manuscript not found")
@@ -191,8 +226,35 @@ def assign_reviewer(cid: str, body: AssignRequest,
         raise HTTPException(404, "reviewer not found")
     if reviewer["role"] != "reviewer":
         raise HTTPException(400, "only reviewers can be assigned to a manuscript")
-    db.assign_reviewer(row["id"], reviewer["id"], body.tx_hash)
+    require_current(row)
+    wallet = reviewer["wallet_address"]
+    if not wallet:
+        raise HTTPException(400, "this reviewer has not linked a wallet")
+    if not read_chain(get_chain(request).tx_assigned, body.tx_hash, cid, row["owner_wallet"], wallet):
+        raise HTTPException(409, "this transaction did not assign this reviewer on the blockchain")
+    db.assign_reviewer(row["id"], reviewer["id"], body.tx_hash, wallet)
     return describe(user, row, db.list_assignments())
+
+
+@router.get("/{cid}/receipt")
+def get_receipt(cid: str, user=Depends(require_role("researcher")), db: Database = Depends(get_db)):
+    """The author's proof-of-priority receipt. With the original PDF it opens the commitment on the blockchain."""
+    row = db.get_manuscript_by_cid(cid)
+    if row is None or row["owner_id"] != user["id"]:
+        raise HTTPException(404, "manuscript not found")
+    require_current(row)
+    return {
+        "type": "thesis-priority-receipt-v1",
+        "title": row["title"],
+        "cid": cid,
+        "doc_hash": row["doc_hash"],
+        "owner_wallet": row["owner_wallet"],
+        "secret": row["receipt_secret"],
+        "commitment": row["commitment"],
+        "chain_id": config.chain_id(),
+        "contract": config.contract_address(),
+        "how_to_verify": "python -m scripts.verify_receipt receipt.json original.pdf",
+    }
 
 
 @router.get("/{cid}/package")
@@ -213,7 +275,7 @@ def get_package(cid: str, request: Request,
 @router.get("/{cid}/download")
 def download_manuscript(cid: str, request: Request,
                         user=Depends(require_role("reviewer")), db: Database = Depends(get_db)):
-    """Fetch the package from IPFS, check its hash, decrypt with the reviewer's CP-ABE key."""
+    """Check assignment and hash against the BLOCKCHAIN, then decrypt with the reviewer's CP-ABE key."""
     row = db.get_manuscript_by_cid(cid)
     if row is None:
         raise HTTPException(404, "manuscript not found")
@@ -229,18 +291,27 @@ def download_manuscript(cid: str, request: Request,
             "your_attributes": sk.attributes,
         })
 
+    require_current(row)
+    chain, owner = get_chain(request), row["owner_wallet"]
+    record = read_chain(chain.get_manuscript, cid, owner)
+    if record is None:
+        raise HTTPException(409, "this manuscript is not registered on the blockchain")
+    reviewer_wallet = db.get_assignment(row["id"], user["id"])["reviewer_wallet"]
+    if not reviewer_wallet or not read_chain(chain.is_reviewer_assigned, cid, owner, reviewer_wallet):
+        raise HTTPException(403, "the blockchain does not list you as a reviewer of this manuscript")
+
     ipfs = get_ipfs(request)
     try:
         package_bytes = ipfs.download(cid)
     except IPFSError as exc:
         raise HTTPException(502, f"IPFS download failed: {exc}")
 
-    expected = bytes.fromhex(row["doc_hash"][2:])
+    expected = bytes.fromhex(record.doc_hash[2:])              # from the contract, not from our database
     if not hybrid.verify_hash(package_bytes, expected):
-        raise HTTPException(409, "integrity check failed: the stored package does not match its recorded hash")
+        raise HTTPException(409, "integrity check failed: the stored package does not match the hash on the blockchain")
 
     try:
-        pdf = hybrid.decrypt_document(sk, package_bytes)
+        pdf = hybrid.decrypt_document(sk, package_bytes, engine=config.aes_engine())
     except PolicyNotSatisfied:
         raise HTTPException(403, "your attributes do not satisfy the access policy")
     except (InvalidTag, hybrid.PackageFormatError):

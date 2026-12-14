@@ -34,7 +34,9 @@ export default function WalletBanner() {
         </div>
       ) : (
         <div className="row">
-          <span>Your wallet is not linked yet. The administrator needs it to assign manuscripts to you.</span>
+          <span>{user.role === "researcher"
+            ? "Link your wallet first. The proof of priority of every upload is tied to it."
+            : "Your wallet is not linked yet. The administrator needs it to assign manuscripts to you."}</span>
           <span className="spacer" />
           <button className="primary" onClick={connect} disabled={busy}>{busy ? "Waiting..." : "Connect MetaMask"}</button>
         </div>

@@ -118,3 +118,19 @@ def test_two_encryptions_of_same_pdf_differ(system):
     a = encrypt_document(pk, b"same", POLICY)
     b = encrypt_document(pk, b"same", POLICY)
     assert a.data != b.data and a.doc_hash != b.doc_hash
+
+
+@pytest.mark.parametrize("writer, reader", [("scratch", "library"), ("library", "scratch"), ("library", "library")])
+def test_both_aes_engines_use_the_same_format(system, writer, reader):
+    pk, _, reviewer = system
+    package = encrypt_document(pk, PDF, POLICY, engine=writer)
+    assert decrypt_document(reviewer, package.data, engine=reader) == PDF
+
+
+def test_library_engine_also_rejects_modified_data(system):
+    from app.crypto import gcm, gcm_lib
+    key, iv = gcm.generate_key(), gcm.generate_iv()
+    blob = bytearray(gcm_lib.gcm_encrypt(key, iv, b"secret", b"aad"))
+    blob[0] ^= 1
+    with pytest.raises(InvalidTag):
+        gcm_lib.gcm_decrypt(key, iv, bytes(blob), b"aad")

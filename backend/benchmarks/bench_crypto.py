@@ -3,7 +3,11 @@
 Run from the backend folder:
 
     python -m benchmarks.bench_crypto all              # everything (AES alone takes hours)
-    python -m benchmarks.bench_crypto aes              # Table 7.4  AES-256-GCM, 1/5/10/20 MB
+    python -m benchmarks.bench_crypto aes              # Table 7.4  AES-256-GCM (our own), 1/5/10/20 MB
+    python -m benchmarks.bench_crypto aes-library      # the same with the `cryptography` library (seconds)
+    python -m benchmarks.bench_crypto hybrid           # full upload / full open, both AES versions (hours)
+    python -m benchmarks.bench_crypto hybrid --engines library --with-ipfs --iterations 10 --warmup 1
+                                                       # ... including the real Pinata upload and download
     python -m benchmarks.bench_crypto cpabe            # Table 7.5  CP-ABE, 2/5/10 attributes
     python -m benchmarks.bench_crypto overhead         # storage overhead of the encrypted package
     python -m benchmarks.bench_crypto all --quick      # 3 iterations, 1 MB only: a dry run in minutes
@@ -14,6 +18,7 @@ after each scenario, so an interrupted run keeps what it finished. Use --resume 
 """
 
 import argparse
+import base64
 import gc
 import json
 import os
@@ -25,7 +30,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from app.crypto import cpabe, gcm, hybrid
+from benchmarks.dummy_pdf import dummy_pdf
+from app.crypto import cpabe, gcm, gcm_lib, hybrid
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 AES_POLICY = b"Role=Reviewer AND JournalID=JIKI"          # bound in as AAD, like in the real system
@@ -67,13 +73,8 @@ def environment():
         "platform": platform.platform(),
         "cpu": cpu,
         "cpu_count": os.cpu_count(),
-        "note": "pure-Python implementation; timings depend on the hardware",
+        "note": "scratch = our pure-Python AES-GCM, library = cryptography/OpenSSL; CP-ABE is pure Python (py_ecc)",
     }
-
-
-def dummy_pdf(size_bytes: int) -> bytes:
-    head = b"%PDF-1.7\n"
-    return head + os.urandom(size_bytes - len(head) - 6) + b"\n%%EOF"
 
 
 class Progress:
@@ -88,7 +89,7 @@ class Progress:
 
 
 # ---------------------------------------------------------------------------- AES
-def bench_aes(size_mb: int, iterations: int, warmup: int, workdir: Path):
+def bench_aes(size_mb: int, iterations: int, warmup: int, workdir: Path, engine=gcm):
     """Encrypt = read file -> AES-256-GCM -> write ciphertext.  Decrypt = read ciphertext -> decrypt + verify tag."""
     plain_path = workdir / f"dummy_{size_mb}MB.pdf"
     cipher_path = workdir / f"dummy_{size_mb}MB.enc"
@@ -103,14 +104,14 @@ def bench_aes(size_mb: int, iterations: int, warmup: int, workdir: Path):
 
         t0 = time.perf_counter_ns()
         data = plain_path.read_bytes()
-        encrypted = gcm.gcm_encrypt(key, iv, data, AES_POLICY)
+        encrypted = engine.gcm_encrypt(key, iv, data, AES_POLICY)
         cipher_path.write_bytes(encrypted)
         t1 = time.perf_counter_ns()
 
         gc.collect()
         t2 = time.perf_counter_ns()
         blob = cipher_path.read_bytes()
-        recovered = gcm.gcm_decrypt(key, iv, blob, AES_POLICY)
+        recovered = engine.gcm_decrypt(key, iv, blob, AES_POLICY)
         t3 = time.perf_counter_ns()
 
         if recovered != original:
@@ -156,12 +157,58 @@ def bench_cpabe(n_attrs: int, iterations: int, warmup: int, pk, msk):
     return {"attributes": n_attrs, "policy": policy, **add_totals(enc_ms, dec_ms)}
 
 
+# -------------------------------------------------------------------------- hybrid
+def bench_hybrid(size_mb: int, engine: str, iterations: int, warmup: int, pk, msk, ipfs=None):
+    """The complete pipeline of the app for one manuscript (2-attribute policy).
+
+    Upload = AES + CP-ABE + packaging + SHA-256 [+ IPFS upload].
+    Open   = [IPFS download +] SHA-256 check + CP-ABE + AES.   The blockchain part is in gas-benchmark.ts.
+    """
+    pdf = dummy_pdf(size_mb * MB)
+    sk = cpabe.keygen(msk, ["Role=Reviewer", "JournalID=JIKI"])
+    stages = {"encrypt": [], "ipfs_upload": [], "ipfs_download": [], "decrypt": [], "upload_total": [], "open_total": []}
+    progress = Progress(f"hybrid {engine} {size_mb} MB", warmup + iterations)
+    for i in range(warmup + iterations):
+        gc.collect()
+        t0 = time.perf_counter_ns()
+        package = hybrid.encrypt_document(pk, pdf, OVERHEAD_POLICY, engine=engine)
+        t1 = time.perf_counter_ns()
+        cid = ipfs.upload(package.data, name="benchmark.json") if ipfs else None
+        t2 = time.perf_counter_ns()
+        gc.collect()
+        t3 = time.perf_counter_ns()
+        data = ipfs.download(cid) if ipfs else package.data
+        t4 = time.perf_counter_ns()
+        if not hybrid.verify_hash(data, package.doc_hash):
+            raise RuntimeError("hash mismatch")
+        recovered = hybrid.decrypt_document(sk, data, engine=engine)
+        t5 = time.perf_counter_ns()
+        if recovered != pdf:
+            raise RuntimeError("round trip failed")
+        if i >= warmup:
+            for name, value in (("encrypt", t1 - t0), ("ipfs_upload", t2 - t1), ("ipfs_download", t4 - t3),
+                                ("decrypt", t5 - t4), ("upload_total", t2 - t0), ("open_total", t5 - t3)):
+                stages[name].append(ms(value))
+        progress.tick(i + 1, f"upload {ms(t2 - t0)/1000:.2f}s open {ms(t5 - t3)/1000:.2f}s" + ("  (warm-up)" if i < warmup else ""))
+    if not ipfs:
+        del stages["ipfs_upload"], stages["ipfs_download"]
+    return {"size_mb": size_mb, "engine": engine, "with_ipfs": bool(ipfs),
+            **{name: summarize(values) for name, values in stages.items()}}
+
+
 # ------------------------------------------------------------------------ overhead
 def overhead_row(pk, plaintext_size: int, policy: str):
     """Size of the exact bytes that go to IPFS, compared with the plaintext PDF."""
     package = hybrid.encrypt_document(pk, dummy_pdf(plaintext_size), policy)
     size = len(package.data)
+    fields = json.loads(package.data)
+    raw_key = len(base64.b64decode(fields["enc_key"]))               # CP-ABE ciphertext + 32-byte wrapped AES key
+    raw_doc = len(base64.b64decode(fields["enc_doc"]))               # AES ciphertext + 16-byte tag
     return {
+        "from_aes_tag_bytes": raw_doc - plaintext_size,
+        "from_cpabe_and_wrapped_key_bytes": raw_key,
+        "from_base64_bytes": len(fields["enc_doc"]) - raw_doc + len(fields["enc_key"]) - raw_key,
+        "from_json_policy_iv_bytes": size - len(fields["enc_doc"]) - len(fields["enc_key"]),
         "plaintext_bytes": plaintext_size,
         "package_bytes": size,
         "overhead_bytes": size - plaintext_size,
@@ -197,11 +244,19 @@ def fmt(stat):
 
 def report(results) -> str:
     parts = []
-    if "aes" in results:
-        rows = [[r["size_mb"], fmt(r["encrypt"]), fmt(r["decrypt"]), fmt(r["total"]), r["total"]["n"]]
-                for r in results["aes"]]
-        parts.append("### AES-256-GCM (ms, mean ± sample std)\n" +
-                     table(["File size (MB)", "Encrypt", "Decrypt", "Encrypt + decrypt", "n"], rows))
+    for key, name in (("aes", "our own implementation"), ("aes_library", "cryptography library (OpenSSL)")):
+        if key in results:
+            rows = [[r["size_mb"], fmt(r["encrypt"]), fmt(r["decrypt"]), fmt(r["total"]), r["total"]["n"]]
+                    for r in results[key]]
+            parts.append(f"### AES-256-GCM, {name} (ms, mean ± sample std)\n" +
+                         table(["File size (MB)", "Encrypt", "Decrypt", "Encrypt + decrypt", "n"], rows))
+    if "hybrid" in results:
+        rows = [[r["engine"], r["size_mb"], "yes" if r["with_ipfs"] else "no", fmt(r["upload_total"]), fmt(r["open_total"]),
+                 fmt(r["ipfs_upload"]) if r["with_ipfs"] else "-", fmt(r["ipfs_download"]) if r["with_ipfs"] else "-",
+                 r["upload_total"]["n"]] for r in results["hybrid"]]
+        parts.append("### Full pipeline, 2-attribute policy, without the blockchain transaction (ms, mean ± sample std)\n" +
+                     table(["AES", "File size (MB)", "With IPFS", "Upload total", "Open total",
+                            "of which IPFS upload", "of which IPFS download", "n"], rows))
     if "cpabe" in results:
         rows = [[r["attributes"], fmt(r["encrypt"]), fmt(r["decrypt"]), fmt(r["total"]), r["total"]["n"]]
                 for r in results["cpabe"]]
@@ -213,6 +268,13 @@ def report(results) -> str:
                 for r in o["by_file_size"]]
         parts.append("### Storage overhead by file size (2-attribute policy)\n" +
                      table(["File size (MB)", "Plaintext (bytes)", "Package on IPFS (bytes)", "Overhead"], rows))
+        if all("from_base64_bytes" in r for r in o["by_file_size"]):
+            rows = [[r["size_mb"], r["overhead_bytes"], r["from_base64_bytes"], r["from_cpabe_and_wrapped_key_bytes"],
+                     r["from_aes_tag_bytes"], r["from_json_policy_iv_bytes"],
+                     f"{r['from_base64_bytes'] / r['overhead_bytes'] * 100:.2f}%"] for r in o["by_file_size"]]
+            parts.append("### Where the storage overhead comes from (bytes)\n" +
+                         table(["File size (MB)", "Total overhead", "base64", "CP-ABE + wrapped key", "AES-GCM tag",
+                                "JSON, policy, IV", "base64 share"], rows))
         rows = [[r["attributes"], r["abe_ciphertext_bytes"], r["package_bytes"], r["overhead_bytes"],
                  f"{r['overhead_percent']:.2f}%"] for r in o["by_attribute_count"]]
         parts.append("### Storage overhead by number of attributes (1 MB file)\n" +
@@ -229,11 +291,13 @@ def save(path: Path, results):
 # --------------------------------------------------------------------------- main
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("what", choices=["aes", "cpabe", "overhead", "all"])
+    parser.add_argument("what", choices=["aes", "aes-library", "cpabe", "hybrid", "overhead", "all"])
     parser.add_argument("--iterations", type=int, default=30)
     parser.add_argument("--warmup", type=int, default=5)
     parser.add_argument("--aes-sizes", default="1,5,10,20", help="file sizes in MB, comma separated")
     parser.add_argument("--attrs", default="2,5,10", help="attribute counts, comma separated")
+    parser.add_argument("--engines", default="scratch,library", help="AES versions for hybrid, comma separated")
+    parser.add_argument("--with-ipfs", action="store_true", help="hybrid: really upload to and download from Pinata")
     parser.add_argument("--quick", action="store_true", help="3 iterations, 1 warm-up, 1 MB only")
     parser.add_argument("--resume", metavar="FILE", help="continue an interrupted run from its JSON file")
     parser.add_argument("--out", metavar="FILE", help="where to write the JSON (default: benchmarks/results/...)")
@@ -267,6 +331,29 @@ def main():
                     continue
                 results["aes"].append(bench_aes(size, iterations, warmup, Path(tmp)))
                 save(out_path, results)
+
+    if args.what in ("aes-library", "all"):
+        results.setdefault("aes_library", [])
+        finished = {r["size_mb"] for r in results["aes_library"]}
+        with tempfile.TemporaryDirectory() as tmp:
+            for size in sizes:
+                if size not in finished:
+                    results["aes_library"].append(bench_aes(size, iterations, warmup, Path(tmp), engine=gcm_lib))
+                    save(out_path, results)
+
+    if args.what in ("hybrid", "all"):
+        ipfs = None
+        if args.with_ipfs:
+            from app import config
+            from app.ipfs import PinataClient
+            ipfs = PinataClient(config.pinata_jwt(), config.ipfs_gateway())
+        results.setdefault("hybrid", [])
+        finished = {(r["engine"], r["size_mb"], r["with_ipfs"]) for r in results["hybrid"]}
+        for engine in args.engines.split(","):
+            for size in sizes:
+                if (engine, size, args.with_ipfs) not in finished:
+                    results["hybrid"].append(bench_hybrid(size, engine, iterations, warmup, pk, msk, ipfs))
+                    save(out_path, results)
 
     if args.what in ("cpabe", "all"):
         results.setdefault("cpabe", [])

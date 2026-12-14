@@ -56,6 +56,14 @@ SCHEMA = [
     """,
 ]
 
+# columns added after the first version; existing databases get them on the next start
+NEW_COLUMNS = [
+    ("manuscripts", "owner_wallet", "VARCHAR(42) NULL"),
+    ("manuscripts", "commitment", "CHAR(66) NULL"),
+    ("manuscripts", "receipt_secret", "CHAR(64) NULL"),
+    ("assignments", "reviewer_wallet", "VARCHAR(42) NULL"),
+]
+
 _DUPLICATE_ENTRY = 1062
 
 
@@ -79,6 +87,11 @@ class Database:
         with self._conn() as conn, conn.cursor() as cur:
             for statement in SCHEMA:
                 cur.execute(statement)
+            for table, column, definition in NEW_COLUMNS:
+                cur.execute("SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() "
+                            "AND table_name = %s AND column_name = %s", (table, column))
+                if cur.fetchone() is None:
+                    cur.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
     @contextmanager
     def _conn(self):
@@ -168,12 +181,13 @@ class Database:
         self._run("DELETE FROM sessions WHERE token_hash = %s", (token_hash,))
 
     # ------------------------------------------------------------ manuscripts
-    def create_manuscript(self, cid: str, title: str, policy: str, doc_hash: str, owner_id: int) -> int:
+    def create_manuscript(self, cid: str, title: str, policy: str, doc_hash: str, owner_id: int,
+                          owner_wallet: str, commitment: str, receipt_secret: str) -> int:
         try:
             return self._run(
-                "INSERT INTO manuscripts (cid, title, policy, doc_hash, owner_id, created_at) "
-                "VALUES (%s, %s, %s, %s, %s, %s)",
-                (cid, title, policy, doc_hash, owner_id, int(time.time())),
+                "INSERT INTO manuscripts (cid, title, policy, doc_hash, owner_id, owner_wallet, commitment, "
+                "receipt_secret, created_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                (cid, title, policy, doc_hash, owner_id, owner_wallet, commitment, receipt_secret, int(time.time())),
             )
         except pymysql.err.IntegrityError as exc:
             if exc.args and exc.args[0] == _DUPLICATE_ENTRY:
@@ -198,19 +212,25 @@ class Database:
         self._run("UPDATE manuscripts SET tx_hash = %s WHERE cid = %s", (tx_hash, cid))
 
     # ------------------------------------------------------------ assignments
-    def assign_reviewer(self, manuscript_id: int, reviewer_id: int, tx_hash: Optional[str]) -> None:
+    def assign_reviewer(self, manuscript_id: int, reviewer_id: int, tx_hash: Optional[str],
+                        reviewer_wallet: str) -> None:
         """Record (or update the transaction of) a reviewer assignment. Assigning twice is harmless."""
         existing = self._one("SELECT id FROM assignments WHERE manuscript_id = %s AND reviewer_id = %s",
                              (manuscript_id, reviewer_id))
         if existing:
-            self._run("UPDATE assignments SET tx_hash = %s WHERE id = %s", (tx_hash, existing["id"]))
+            self._run("UPDATE assignments SET tx_hash = %s, reviewer_wallet = %s WHERE id = %s",
+                      (tx_hash, reviewer_wallet, existing["id"]))
         else:
-            self._run("INSERT INTO assignments (manuscript_id, reviewer_id, tx_hash, created_at) "
-                      "VALUES (%s, %s, %s, %s)", (manuscript_id, reviewer_id, tx_hash, int(time.time())))
+            self._run("INSERT INTO assignments (manuscript_id, reviewer_id, tx_hash, reviewer_wallet, created_at) "
+                      "VALUES (%s, %s, %s, %s, %s)",
+                      (manuscript_id, reviewer_id, tx_hash, reviewer_wallet, int(time.time())))
+
+    def get_assignment(self, manuscript_id: int, reviewer_id: int) -> Optional[dict]:
+        return self._one("SELECT * FROM assignments WHERE manuscript_id = %s AND reviewer_id = %s",
+                         (manuscript_id, reviewer_id))
 
     def is_assigned(self, manuscript_id: int, reviewer_id: int) -> bool:
-        return self._one("SELECT id FROM assignments WHERE manuscript_id = %s AND reviewer_id = %s",
-                         (manuscript_id, reviewer_id)) is not None
+        return self.get_assignment(manuscript_id, reviewer_id) is not None
 
     def list_assignments(self) -> List[dict]:
         return self._all(
